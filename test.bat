@@ -12,6 +12,13 @@ setlocal
 cd /d "%~dp0"
 set fail=0
 
+REM Step 0g: no-secrets gate for tracked files (real keys / password hashes /
+REM   intranet hosts / personal absolute paths). .gitignore cannot catch a secret
+REM   pasted into a file that legitimately belongs in the repo.
+echo [0g] no secrets in tracked files
+node scripts\check-no-secrets.mjs --all
+if errorlevel 1 set fail=1
+
 REM Step 0: static guard for THIS file. These defects only show up when cmd.exe
 REM actually parses the script, and a full run takes ~15 minutes -- so check first.
 node scripts\check-test-entry.mjs

@@ -1,0 +1,15 @@
+#!/bin/sh
+# 入库前门禁：挡住「本该进库的文件里带了不该带的值」。
+# 用 sh 而不是 node 判断退出码，保证 Windows（Git Bash）与 Linux/macOS 行为一致。
+set -e
+node scripts/check-no-secrets.mjs
+
+# 若本机有运行库，顺便确认它没有把敏感数据留在库里（没有 data/ 时静默跳过）
+if [ -f data/fusionagent.db ]; then
+  node scripts/db-sanitize.mjs --check || {
+    echo ""
+    echo "提示：data/ 已在 .gitignore，不会入库。"
+    echo "      若要分享数据库副本，请先脱敏：node scripts/db-sanitize.mjs --out <目标.db>"
+    echo "      运行库本身有敏感数据不算提交错误，这里只做提醒。"
+  }
+fi

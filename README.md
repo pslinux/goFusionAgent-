@@ -1,6 +1,6 @@
 # 🧩 FusionAgent · 融合Agent
 
-> `DOC-ID: DOC-006` · `VER-4.1.1` · `FP-ecf86f` · `2026-11-29`
+> `DOC-ID: DOC-006` · `VER-4.1.1` · `FP-ceb88c` · `2026-11-29`
 
 **One panel for every AI coding agent.** A self-hosted control plane that unifies Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, Pi, OpenClaw, Hermes, MiniMax Code, Kimi Code and DeepSeek Harness behind a single web UI — plus a built-in agent that needs no installation at all.
 
@@ -198,6 +198,7 @@ SKIP_E2E=1 test.bat       # 跳过需要运行服务的 E2E
 | [docs/审计.md](docs/审计.md) | 决策记录与安全结论 |
 | [docs/需求测试对应矩阵.md](docs/需求测试对应矩阵.md) | 验收项 → 测试套件 → 断言逐条映射 |
 | [docs/提示词-系统工程模板.md](docs/提示词-系统工程模板.md) | 怎么提问才能一次做对 |
+| **[docs/敏感数据边界.md](docs/敏感数据边界.md)** | **哪些数据不入库、数据库脱敏、入库门禁** |
 
 `docs/` 下同时提供 `.txt` 与 `.html` 版本，可直接双击阅读。
 

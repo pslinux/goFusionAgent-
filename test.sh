@@ -4,6 +4,11 @@ set -u
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 fail=0
 
+# 第 0g 步：入库敏感内容门禁（真实密钥 / 口令哈希 / 内网地址 / 个人绝对路径）
+# 这道门禁守的是「本该进库的文件里带了不该带的值」——.gitignore 挡不住这种情况。
+echo "[0g/7] no secrets in tracked files"
+cd "$ROOT" && node scripts/check-no-secrets.mjs --all || fail=1
+
 # 第 0 步：静态校验一键入口本身（BOM / 括号 / echo 括号 / 套件存在性 / 两入口一致）
 node scripts/check-test-entry.mjs || { echo "TEST ENTRY INVALID"; exit 1; }
 

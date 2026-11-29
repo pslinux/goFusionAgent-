@@ -40,3 +40,8 @@
 # 面板「会话保持/提示词规则」注入产物（自动重生成）
 /AGENTS.md
 /GEMINI.md
+
+# 数据库脱敏过程的产物（备份 / 分享副本）
+data/*.pre-sanitize-*.bak
+*.db-shm
+*.db-wal

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>敏感数据边界</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --border:#262b36; --text:#e6e8ee; --dim:#8b93a7; --accent:#4f8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; line-height:1.7; }
+  .wrap { max-width:900px; margin:0 auto; padding:40px 28px 80px; }
+  h1 { color:var(--accent); border-bottom:2px solid var(--border); padding-bottom:10px; }
+  h2 { color:#7fb0ff; border-left:4px solid var(--accent); padding-left:10px; margin-top:36px; }
+  h3 { color:#a9c8ff; }
+  code { background:#0b0d11; border:1px solid var(--border); border-radius:4px; padding:1px 6px; font-size:.9em; color:#9ece6a; }
+  pre { background:#0b0d11; border:1px solid var(--border); border-radius:8px; padding:16px; overflow-x:auto; color:#9ece6a; }
+  table { border-collapse:collapse; width:100%; margin:16px 0; font-size:14px; }
+  th, td { border:1px solid var(--border); padding:8px 12px; text-align:left; }
+  th { background:var(--panel); color:#a9c8ff; }
+  ul, ol { padding-left:22px; }
+  blockquote { border-left:3px solid var(--accent); margin:16px 0; padding:6px 16px; background:#12151c; color:var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>敏感数据边界</h1>
+<blockquote>DOC-ID: DOC-009 · FP-3fc6f8 · 2026-11-29</blockquote>
+<p>本文件说明<strong>哪些数据永远不会进仓库</strong>、<strong>哪些需要脱敏</strong>、以及<strong>怎么核验</strong>。 配套两个脚本：<code>scripts/check-no-secrets.mjs</code>（入库门禁）、<code>scripts/db-sanitize.mjs</code>（数据库脱敏）。</p>
+<hr />
+<h2>1. 永远不入库（<code>.gitignore</code> 已挡，历史里也从未出现过）</h2>
+<table>
+<thead><tr><th>路径</th><th>内容</th><th>为什么</th></tr></thead>
+<tbody><tr><td><code>config/config.json</code></td><td>提供方 <code>apiKey</code>、网关令牌、真实 <code>baseUrl</code></td><td>明文密钥；入库等于公开你的上游账号</td></tr><tr><td><code>config/config.json.bak</code> 等</td><td>同上，且是历史快照</td><td>最容易漏——备份文件常常还带着旧 Key</td></tr><tr><td><code>data/</code></td><td>SQLite：账号、口令哈希、会话令牌、TOTP 密钥、恢复码、真实路径</td><td>见下节</td></tr><tr><td><code>exports/</code></td><td>终端输出导出（含你的命令历史与项目内容）</td><td>属于会话语料，不是产品代码</td></tr><tr><td><code>logs/</code></td><td>服务日志、NDJSON 事件流</td><td>可能含请求体与 Key</td></tr><tr><td><code>fusionagent.exe</code> / <code>web/dist/</code></td><td>构建产物</td><td>体积大且可复现</td></tr><tr><td><code>_internal/</code></td><td>私人资料、历史资料包、临时产物</td><td>与产品无关</td></tr><tr><td><code>AGENTS.md</code> / <code>GEMINI.md</code></td><td>面板每次开终端自动注入的托管区块</td><td>会自动重生成，入库会造成噪声 diff</td></tr></tbody>
+</table>
+<p>模板文件 <code>config/config.example.json</code> <strong>可以</strong>入库：所有 <code>apiKey</code> 为空、地址是 <code>api.example.com</code>、提供方 ID 是 <code>custom</code>。</p>
+<hr />
+<h2>2. 数据库里哪些字段算敏感</h2>
+<p><code>data/fusionagent.db</code> 共 9 张表，其中 5 张含敏感数据：</p>
+<table>
+<thead><tr><th>表</th><th>敏感字段</th><th>处理方式</th></tr></thead>
+<tbody><tr><td><code>users</code></td><td><code>username</code>、<code>password_hash</code>、<code>totp_secret</code>、<code>last_login_ip</code>、<code>display_name</code></td><td>账号名转 <code>user-N</code>；哈希与密钥清空；IP 脱敏</td></tr><tr><td><code>auth_sessions</code></td><td><code>token_hash</code>、<code>ip</code>、<code>user_agent</code></td><td><strong>整表清空</strong>——会话令牌哈希留着仍可枚举</td></tr><tr><td><code>recovery_codes</code></td><td><code>code_hash</code></td><td><strong>整表清空</strong></td></tr><tr><td><code>settings</code></td><td><code>totp_pending:&lt;user&gt;</code>、<code>recovery_pending:&lt;user&gt;</code></td><td>明文 TOTP 密钥与<strong>明文恢复码</strong>，清空（这类数据不在 users 表里，手工改必漏）</td></tr><tr><td><code>terminal_sessions</code></td><td><code>dir</code>、<code>title</code>、<code>user</code>、<code>ip</code></td><td>路径只留末段（<code>D:\coding\某项目</code> → <code>&lt;path&gt;/某项目</code>）</td></tr><tr><td><code>session_turns</code></td><td><code>question</code>、<code>answer</code></td><td>真实问答语料，内容置为 <code>&lt;redacted question&gt;</code> / <code>&lt;redacted answer&gt;</code></td></tr><tr><td><code>audit_log</code></td><td><code>target</code>、<code>detail</code>、<code>actor</code>、<code>ip</code>、<code>user_agent</code></td><td>路径与密钥样式统一抹除</td></tr></tbody>
+</table>
+<p><code>agent_versions</code>、<code>schema_migrations</code> 不含个人信息，原样保留（它们描述「装了什么版本」，是复现问题必需的）。</p>
+<p><strong>保留行数而不是删行</strong>：<code>session_turns</code>、<code>terminal_sessions</code>、<code>audit_log</code> 只替换内容不删行，这样「表有多大、分页有没有问题」这类问题还能靠副本复现。</p>
+<hr />
+<h2>3. 怎么用</h2>
+<h3>检查（不改文件）</h3>
+<pre data-lang="bash">node scripts/db-sanitize.mjs --check
+# 有敏感数据 → 退出码 1，只打印表名/列名/行数，不回显原值</pre>
+<h3>生成脱敏副本（推荐；源库不动，服务可以继续跑）</h3>
+<pre data-lang="bash">node scripts/db-sanitize.mjs --out _internal/share/clean.db</pre>
+<p>脚本会 <code>VACUUM INTO</code> 出一个副本再改副本，并对结果做一次自检；自检不通过会退出 1。</p>
+<h3>就地脱敏（会先自动备份）</h3>
+<pre data-lang="bash">node scripts/db-sanitize.mjs --in-place
+# 备份到 data/fusionagent.db.pre-sanitize-&lt;时间戳&gt;.bak</pre>
+<blockquote>就地脱敏会把所有账号变成 <code>user-1</code> / <code>user-2</code>，<strong>你会登录不进面板</strong>。<br />只在「准备把库交出去」时用，用完记得 <code>fusionagent reset-password</code> 重建管理员。</blockquote>
+<h3>入库前门禁</h3>
+<pre data-lang="bash">node scripts/check-no-secrets.mjs        # 只扫 staged（默认，pre-commit 用）
+node scripts/check-no-secrets.mjs --all  # 扫全部已跟踪文件</pre>
+<p>启用 git 钩子（一次性）：</p>
+<pre data-lang="bash">git config core.hooksPath .githooks</pre>
+<hr />
+<h2>4. 脱敏结果自检（实测）</h2>
+<table>
+<thead><tr><th>项</th><th>脱敏前</th><th>脱敏后</th></tr></thead>
+<tbody><tr><td><code>users</code> 账号名</td><td><code>admin</code> / <code>test</code></td><td><code>user-1</code> / <code>user-2</code></td></tr><tr><td><code>users.password_hash</code></td><td>bcrypt 哈希</td><td><code>&lt;redacted&gt;</code></td></tr><tr><td><code>settings.totp_pending:*</code></td><td>32 位 Base32 明文</td><td><code>&lt;redacted&gt;</code></td></tr><tr><td><code>settings.recovery_pending:*</code></td><td>10 个明文恢复码</td><td><code>&lt;redacted&gt;</code></td></tr><tr><td><code>auth_sessions</code></td><td>1739 行会话令牌</td><td>0 行</td></tr><tr><td><code>terminal_sessions.dir</code></td><td><code>D:\coding\某项目</code></td><td><code>&lt;path&gt;/某项目</code></td></tr><tr><td><code>session_turns</code></td><td>真实问答</td><td><code>&lt;redacted question&gt;</code> / <code>&lt;redacted answer&gt;</code></td></tr><tr><td>文件大小</td><td>1512 KB</td><td>340 KB</td></tr></tbody>
+</table>
+<p><code>--check</code> 对脱敏后的副本返回「✓ 未发现需要脱敏的数据」。</p>
+<hr />
+<h2>5. 已知边界</h2>
+<ul><li><strong>不做历史重写</strong>：如果某个密钥曾经被提交过，脱敏当前文件不能让它从历史里消失。本仓库 2 个提交从未包含上述任何路径（<code>git log --all --name-only</code> 已核）。若将来误提交，用 <code>git filter-repo</code> 重写并<strong>立即轮换该密钥</strong>——重写不如轮换可靠。</li><li><strong>门禁靠模式匹配</strong>：能抓 <code>sk-</code>/<code>ghp_</code>/<code>AKIA</code>/bcrypt/JWT/绝对路径/内网地址，抓不到「长得不像密钥」的自定义凭据。人工 review 仍不可省。</li><li><strong><code>maskPath</code> 保留末段名字</strong>：<code>&lt;path&gt;/某项目</code> 仍会暴露项目名。若项目名本身敏感，脱敏后手工把该列刷成纯 <code>&lt;path&gt;</code>。</li><li><strong>不在云上跑</strong>：这些脚本只读写本地文件，不发任何网络请求。</li></ul>
+</div>
+</body>
+</html>
