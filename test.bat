@@ -130,6 +130,10 @@ if "%SKIP_E2E%"=="1" (
   REM because scoped-CSS regressions look fine in a screenshot of one row.
   node e2e\tree-columns.mjs
   if errorlevel 1 set fail=1
+  REM Terminal path links (v4.1.3): prints a real path into the buffer, clicks it,
+  REM then asserts the open-mode menu (dock / float / external) appears.
+  node e2e\terminal-paths.mjs
+  if errorlevel 1 set fail=1
   node e2e\workspace-suite.mjs
   if errorlevel 1 set fail=1
   node e2e\folder-picker-suite.mjs

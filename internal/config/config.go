@@ -324,20 +324,20 @@ func Default() *Config {
 		Agents: []Agent{
 			// fusion 是面板自带的自研 Agent（不依赖外部安装），也是默认 Agent。
 			// 它直接走本地网关，并可在需要时代为「修复/升级」其它 Agent。
-			{ID: "fusion", Name: "Fusion Agent（自带）", Command: "__self__", Description: "面板内置自研 Agent，无需安装，可代理修复/升级其它 Agent", Icon: "🫧", Builtin: true, Model: "deepseek-v4-flash", ProviderID: "qhbig"},
-			{ID: "claude-code", Name: "Claude Code", Command: "claude", Description: "Anthropic 官方终端代理，复杂长程任务强", Icon: "🧠", Builtin: true, Model: "claude-sonnet-4-20250514", ProviderID: "anthropic"},
-			{ID: "codex", Name: "Codex", Command: "codex", Description: "OpenAI 官方 Rust 原生代理，启动快", Icon: "🤖", Builtin: true, Model: "gpt-4o", ProviderID: "openai"},
-			{ID: "gemini-cli", Name: "Gemini CLI", Command: "gemini", Description: "免费额度高，100 万 Token 超大上下文", Icon: "✨", Builtin: true, Model: "gemini-2.5-pro", ProviderID: "google"},
-			{ID: "grok", Name: "Grok Build", Command: "grok", Description: "xAI 出品，多子代理并行、无头模式", Icon: "🚀", Builtin: true, Model: "grok-4", ProviderID: "xai"},
-			{ID: "opencode", Name: "OpenCode", Command: "opencode", Description: "模型无关开源代理，隐私优先", Icon: "🔧", Builtin: true, Model: "gpt-4o", ProviderID: "openai"},
-			{ID: "pi", Name: "Pi", Command: "pi", Description: "极简主义，仅 4 个核心工具", Icon: "🍰", Builtin: true, Model: "gpt-4o-mini", ProviderID: "openai"},
-			{ID: "openclaw", Name: "OpenClaw", Command: "openclaw", Description: "JSON 配置多角色 Agent 编排", Icon: "🐙", Builtin: true, Model: "gpt-4o", ProviderID: "openai"},
-			{ID: "hermes", Name: "Hermes", Command: "hermes", Args: "--tui", Description: "内置 5 人 AI 团队，白盒可观测", Icon: "🛡️", Builtin: true, Model: "claude-sonnet-4-20250514", ProviderID: "anthropic"},
-			{ID: "minimax-code", Name: "MiniMax Code", Command: "minimax", Description: "桌面端优先的通用工作流自动化", Icon: "🎯", Builtin: true, Model: "MiniMax-M1", ProviderID: "minimax"},
-			{ID: "kimi-code", Name: "Kimi Code", Command: "kimi", Description: "月之暗面官方终端 Agent", Icon: "🌙", Builtin: true, Model: "kimi-k2", ProviderID: "moonshot"},
+			{ID: "fusion", Name: "Fusion Agent（自带）", Command: "__self__", Description: "面板内置自研 Agent，无需安装，可代理修复/升级其它 Agent", Icon: "", Builtin: true, Model: "deepseek-v4-flash", ProviderID: "qhbig"},
+			{ID: "claude-code", Name: "Claude Code", Command: "claude", Description: "Anthropic 官方终端代理，复杂长程任务强", Icon: "", Builtin: true, Model: "claude-sonnet-4-20250514", ProviderID: "anthropic"},
+			{ID: "codex", Name: "Codex", Command: "codex", Description: "OpenAI 官方 Rust 原生代理，启动快", Icon: "", Builtin: true, Model: "gpt-4o", ProviderID: "openai"},
+			{ID: "gemini-cli", Name: "Gemini CLI", Command: "gemini", Description: "免费额度高，100 万 Token 超大上下文", Icon: "", Builtin: true, Model: "gemini-2.5-pro", ProviderID: "google"},
+			{ID: "grok", Name: "Grok Build", Command: "grok", Description: "xAI 出品，多子代理并行、无头模式", Icon: "", Builtin: true, Model: "grok-4", ProviderID: "xai"},
+			{ID: "opencode", Name: "OpenCode", Command: "opencode", Description: "模型无关开源代理，隐私优先", Icon: "", Builtin: true, Model: "gpt-4o", ProviderID: "openai"},
+			{ID: "pi", Name: "Pi", Command: "pi", Description: "极简主义，仅 4 个核心工具", Icon: "", Builtin: true, Model: "gpt-4o-mini", ProviderID: "openai"},
+			{ID: "openclaw", Name: "OpenClaw", Command: "openclaw", Description: "JSON 配置多角色 Agent 编排", Icon: "", Builtin: true, Model: "gpt-4o", ProviderID: "openai"},
+			{ID: "hermes", Name: "Hermes", Command: "hermes", Args: "--tui", Description: "内置 5 人 AI 团队，白盒可观测", Icon: "", Builtin: true, Model: "claude-sonnet-4-20250514", ProviderID: "anthropic"},
+			{ID: "minimax-code", Name: "MiniMax Code", Command: "minimax", Description: "桌面端优先的通用工作流自动化", Icon: "", Builtin: true, Model: "MiniMax-M1", ProviderID: "minimax"},
+			{ID: "kimi-code", Name: "Kimi Code", Command: "kimi", Description: "月之暗面官方终端 Agent", Icon: "", Builtin: true, Model: "kimi-k2", ProviderID: "moonshot"},
 			// dsh 没有交互式 TUI：headless 需要一次性任务（启动即退出），
 			// web 才是常驻进程并打印本地 UI 地址，适合长期挂在终端 tab 中。
-			{ID: "dsh", Name: "DeepSeek Harness", Command: "dsh", Args: "--profile web --no-open --port 0", Description: "万物皆插件的可定制运行时（终端启动本地 Web UI）", Icon: "🐋", Builtin: true, Model: "deepseek-chat", ProviderID: "deepseek"},
+			{ID: "dsh", Name: "DeepSeek Harness", Command: "dsh", Args: "--profile web --no-open --port 0", Description: "万物皆插件的可定制运行时（终端启动本地 Web UI）", Icon: "", Builtin: true, Model: "deepseek-chat", ProviderID: "deepseek"},
 			// Antigravity 能力（免 Google 登录）。
 			//   背景：agy 只能走 Google OAuth（实测 GEMINI_API_KEY / GEMINI_BASE_URL /
 			//   GOOGLE_GENAI_USE_VERTEXAI 都被忽略，仍强制跳 accounts.google.com，
@@ -347,7 +347,7 @@ func Default() *Config {
 			//     2. 它的全部能力由内置 Fusion Agent 承载（见 internal/agentcore）；
 			//     3. 仍需要「Google Gemini 协议 + API Key」的用户，用 gemini-cli 条目，
 			//        由面板注入网关变量，同样不需要 Google 账号。
-			{ID: "antigravity-key", Name: "Antigravity 能力（免登录·走网关）", Command: "gemini", Description: "以 gemini CLI 承载 Google Gemini 协议能力：API Key 直连面板网关，无需 Google 账号；完整 Antigravity 能力见内置 Fusion Agent", Icon: "🛰️", Builtin: true, Model: "", ProviderID: ""},
+			{ID: "antigravity-key", Name: "Antigravity 能力（免登录·走网关）", Command: "gemini", Description: "以 gemini CLI 承载 Google Gemini 协议能力：API Key 直连面板网关，无需 Google 账号；完整 Antigravity 能力见内置 Fusion Agent", Icon: "", Builtin: true, Model: "", ProviderID: ""},
 		},
 		Shell:          "",
 		Listen:         "127.0.0.1:8890",

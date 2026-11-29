@@ -43,7 +43,7 @@
       <button class="icon-act preview-toggle" :class="{ on: showPreview }"
               title="右侧预览左侧选中的文件（md / txt / 代码 / csv / xlsx / docx / 图片）"
               @click="togglePreview">
-        📄 预览<span v-if="state.selectedFile" class="pv-file-dot" :title="state.selectedFile.name"></span>
+        <Icon name="eye" :size="14" /> 预览<span v-if="state.selectedFile" class="pv-file-dot" :title="state.selectedFile.name"></span>
       </button>
     </div>
 
@@ -56,11 +56,12 @@
                       :tab="tab"
                       :active="tab.id === state.activeTab"
                       @restart="restart"
-                      @export="exportTab" />
+                      @export="exportTab"
+                      @open-preview="onTerminalOpenPreview" />
         <div v-if="state.terminalTabs.length === 0" class="term-empty">
           <div>
-            <p class="title">🧩 欢迎使用 goFusionAgent</p>
-            <p class="hint">在左侧选择目录并绑定 Agent / 模型，点击「▶ 在此打开终端」，即可在独立 Tab 中启动对应 Agent（Claude Code、Codex、Gemini CLI 等）。</p>
+            <p class="title">欢迎使用 goFusionAgent</p>
+            <p class="hint">在左侧选择目录并绑定 Agent / 模型，点击「在此打开终端」，即可在独立 Tab 中启动对应 Agent（Claude Code、Codex、Gemini CLI 等）。</p>
             <p class="hint">想直接看文件？在左侧「文件」分组里点任意文件，右侧就会显示它的内容（不会打开终端）。</p>
             <div class="empty-actions">
               <button class="btn" @click="newTerminal">＋ 新建终端</button>
@@ -142,6 +143,7 @@ import { toast, confirmBox } from '../ui/feedback'
 import TerminalPane from '../components/TerminalPane.vue'
 import FilePreview from '../components/FilePreview.vue'
 import PreviewFloat from '../components/PreviewFloat.vue'
+import Icon from '../components/Icon.vue'
 
 // 右侧预览开关（持久化：用户关掉后不希望每次进工作台又被打开）
 const PREVIEW_KEY = 'fusionagent.preview.open'
@@ -159,6 +161,22 @@ function togglePreview() {
 const floatOpen = ref(false)
 function openFloat() {
   floatOpen.value = true
+}
+
+// 终端里点了路径 → 按用户选的去向打开（v4.1.3）。
+// 这里而不是 TerminalPane 里做，是因为「预览容器」的状态（侧栏是否可见、
+// 浮窗是否打开）都在 Workbench 手上；子组件只管把意图抛上来。
+function onTerminalOpenPreview({ mode }) {
+  if (mode === 'float') {
+    openFloat()
+    // 浮窗与侧栏共用同一份 selectedFile，侧栏不必同时展开
+    return
+  }
+  if (!showPreview.value) {
+    showPreview.value = true
+    try { localStorage.setItem(PREVIEW_KEY, '1') } catch (e) { /* ignore */ }
+    nextTick(() => window.dispatchEvent(new Event('resize')))
+  }
 }
 function closeFloat() {
   floatOpen.value = false
@@ -191,6 +209,51 @@ const paneRefs = ref({})
 function setPaneRef(id, el) {
   if (el) paneRefs.value[id] = el
   else delete paneRefs.value[id]
+}
+
+// E2E 钩子：往当前终端缓冲写一行文本。
+//
+// 为什么需要：验证「终端里的路径可点」必须在缓冲里出现一行确定的文本，
+// 而键盘输入会受 Agent 模式（输入被当工具调用）、shell 回显、编码影响。
+// 这个钩子只调用 TerminalPane 暴露的 writeTestLine（= term.write），不碰 PTY。
+//
+// 开关方式：构建时传 FA_E2E_HOOKS=1（见 test.bat 的 E2E 段）。
+// 为什么不用 import.meta.env.PROD 判断：E2E 跑的就是生产构建，
+// PROD 恒为 true，钩子永远不存在，测试只能「跳过」——那等于没有测试。
+// 用显式构建参数，生产发布时默认不带钩子（npm run build 不传这个变量）。
+// E2E 钩子：往当前终端缓冲写一行文本。
+//
+// 为什么需要：验证「终端里的路径可点」必须在缓冲里出现一行确定的文本，
+// 而键盘输入会受 Agent 模式（输入被当工具调用）、shell 回显、编码影响。
+// 这个钩子只调用 TerminalPane 暴露的 writeTestLine（= term.write），不碰 PTY。
+//
+// 触发方式：URL 带 ?e2e=1 时才挂载（不需要专门的构建变体）。
+//   · 为什么不用 import.meta.env.PROD：E2E 跑的就是生产构建，PROD 恒为 true，
+//     钩子永远不存在，测试只能「跳过」——那等于没有测试；
+//   · 为什么不改成单独的 build:e2e 产物：多一份产物就多一处漂移，
+//     E2E 测的必须是「真正要发布的那份 bundle」；
+//   · 为什么不是无条件挂载：生产环境不该有任何 __fa 前缀的全局入口，
+//     哪怕它只做 term.write。URL 参数足够表达「这是测试」，且零构建成本。
+if (new URLSearchParams(location.search).get('e2e') === '1') {
+  window.__faWriteTermLine = (text) => {
+    // 先试活动 Tab；取不到就退回第一个已挂载的 pane。
+    // 为什么需要兜底：activeTab 在「刚创建但还没激活」或「旧会话恢复」时
+    // 可能与 paneRefs 的键不一致（实测 activeId 为空 → 直接写入失败）。
+    const direct = paneRefs.value[state.activeTab]
+    const pane = (direct && typeof direct.writeTestLine === 'function')
+      ? direct
+      : Object.values(paneRefs.value).find(p => p && typeof p.writeTestLine === 'function')
+    if (pane) {
+      pane.writeTestLine(text)
+      return true
+    }
+    return false
+  }
+  // 同时暴露「当前终端行文本」，避免测试依赖 DOM 文本（受折行/裁剪影响）
+  window.__faReadTermRows = () => {
+    const pane = Object.values(paneRefs.value).find(p => p && typeof p.readAll === 'function')
+    return pane ? pane.readAll() : ''
+  }
 }
 
 // 导出弹窗
@@ -377,7 +440,7 @@ async function doExportRun() {
   try {
     const r = await api.exportTerminal({ name: exp.name, format: exp.format, tabs })
     exp.ok = true
-    exp.msg = `✓ 已导出 ${tabs.length} 个终端到 ${r.path}（${r.lines} 行，指纹 ${r.fingerprint}）`
+    exp.msg = `已导出 ${tabs.length} 个终端到 ${r.path}（${r.lines} 行，指纹 ${r.fingerprint}）`
     toast(`已导出：${r.filename}`)
 
     // 同时给一份浏览器下载，方便用户直接保存到本地
@@ -387,7 +450,7 @@ async function doExportRun() {
     downloadLocal(r.filename, text, exp.format === 'json' ? 'application/json' : 'text/plain;charset=utf-8')
   } catch (e) {
     exp.ok = false
-    exp.msg = '✕ 导出失败：' + e.message
+    exp.msg = '导出失败：' + e.message
     // 后端不可用时至少让用户拿到内容
     try {
       const text = buildLocalText(tabs, exp.format === 'json' ? 'json' : exp.format, null)

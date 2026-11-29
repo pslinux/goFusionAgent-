@@ -20,7 +20,7 @@
          参考：DeepSeek Harness（工作区 + 会话两级）、Antigravity（顶部极简 + Gear 侧panel）、
                Claude/ChatGPT 桌面（设置收进头像菜单，不占一级导航）。 -->
     <header class="topbar">
-      <div class="brand">🧩 goFusionAgent <span>多 Agent 工具整合面板</span></div>
+      <div class="brand"><Icon name="terminal" :size="16" class="brand-ico" /> goFusionAgent <span>多 Agent 工具整合面板</span></div>
 
       <nav class="views" data-testid="main-nav">
         <button class="view-btn" :class="{ on: isPrimary('chat') }"
@@ -42,18 +42,18 @@
         <!-- 无提供方：唯一值得常驻的告警（其余状态信息都移进设置页） -->
         <span v-if="enabledProviders === 0" class="pill warn" data-testid="no-provider-warn"
               title="没有启用的模型提供方，网关无法外呼；点此去配置">
-          ⚠ 未配置模型
+          <Icon name="warning" :size="12" /> 未配置模型
         </span>
 
         <!-- 唯一设置入口：5 个旧页面 + 提示词规则都收在这里 -->
         <button class="btn ghost sm settings-btn" :class="{ on: isSettings }"
                 data-testid="open-settings" title="设置（模型 / Agent / 提示词 / 审计 / 安全）"
                 @click="goView('settings')">
-          ⚙ 设置<span v-if="rulesOn" class="rules-dot" title="有提示词规则正在生效"></span>
+          <Icon name="settings" :size="14" /> 设置<span v-if="rulesOn" class="rules-dot" title="有提示词规则正在生效"></span>
         </button>
 
         <span v-if="authInfo && !authInfo.local" class="pill user-pill" :title="'当前登录用户'">
-          👤 {{ authInfo.username }}
+          <Icon name="eye" :size="12" /> {{ authInfo.username }}
           <button class="link-x" title="退出登录" @click="doLogout">退出</button>
         </span>
       </div>
@@ -115,6 +115,7 @@ import { state, init } from './store'
 import { api } from './api'
 import { toast } from './ui/feedback'
 import DirectoryTree from './components/DirectoryTree.vue'
+import Icon from './components/Icon.vue'
 import FeedbackHost from './components/FeedbackHost.vue'
 import Workbench from './views/Workbench.vue'
 import AgentChat from './views/AgentChat.vue'

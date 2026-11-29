@@ -1,6 +1,7 @@
 import { reactive, computed } from 'vue'
 import { api } from '../api'
 import { fileApi, artifactApi } from '../api/file'
+import { agentIconName } from '../ui/agentIcon'
 
 const TAB_KEY = 'fusionagent.tabs.v1'
 
@@ -121,9 +122,17 @@ export function agentById(id) {
   return state.agents.find(a => a.id === id) || null
 }
 
+// agentIcon 返回**图标名**（给 <Icon name> 用），不再返回 emoji。
+//
+// 为什么改语义而不是改调用处：它是「Agent 的图标」唯一入口，
+// 4 个地方（目录树绑定标签、树节点、下拉框、Agent 卡片）都靠它。
+// 让它继续返回 emoji，就得在每个调用处再判一次「这是不是 emoji」。
+//
+// 映射规则见 ui/agentIcon.js：按 agentId 给形状，不读后端 Icon 字段——
+// 后者是纯文本、会进 <option>，无法渲染成 svg。
 export function agentIcon(idOrName) {
   const a = state.agents.find(x => x.id === idOrName || x.name === idOrName)
-  return a ? a.icon : '💻'
+  return agentIconName(a ? a.id : idOrName)
 }
 
 export async function init() {

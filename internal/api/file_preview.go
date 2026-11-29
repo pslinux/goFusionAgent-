@@ -167,6 +167,11 @@ func (s *Server) handleFile(w http.ResponseWriter, r *http.Request) {
 		s.handleFileDownload(w, r)
 	case "list":
 		s.handleFileList(w, r)
+	case "resolve-path":
+		// 终端输出里的路径 → 真实绝对路径（v4.1.3）。
+		// 必须走后端：相对路径要相对**该终端的 dir** 解析，
+		// 前端只知道浏览器位置，不知道这条输出是哪个会话在哪个目录产生的。
+		s.handleResolvePath(w, r)
 	default:
 		writeJSON(w, 404, map[string]any{"error": "未知的 /api/file 子路径：" + action})
 	}

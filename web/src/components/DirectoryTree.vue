@@ -1,14 +1,14 @@
 <template>
   <!-- 收起态：只留一条竖向工具轨，把宽度让给终端 -->
   <aside v-if="collapsed" class="rail">
-    <button class="rail-btn" title="展开目录树" @click="toggleCollapse">»</button>
-    <button class="rail-btn" title="切换工作区" @click="expandAndOpenWs">🗂</button>
-    <button class="rail-btn" title="上级目录" @click="goUp">⬆</button>
-    <button class="rail-btn" :disabled="loading" title="刷新" @click="reload">↻</button>
+    <button class="rail-btn" title="展开目录树" @click="toggleCollapse"><Icon name="chevron-right" :size="14" /></button>
+    <button class="rail-btn" title="切换工作区" @click="expandAndOpenWs"><Icon name="folder" :size="14" /></button>
+    <button class="rail-btn" title="上级目录" @click="goUp"><Icon name="arrow-up" :size="14" /></button>
+    <button class="rail-btn" :disabled="loading" title="刷新" @click="reload"><Icon name="refresh" :size="14" /></button>
     <div class="rail-sep"></div>
-    <button class="rail-btn" title="搜索目录" @click="expandAndSearch">🔍</button>
+    <button class="rail-btn" title="搜索目录" @click="expandAndSearch"><Icon name="search" :size="14" /></button>
     <div class="rail-spacer"></div>
-    <button class="rail-btn" title="在此打开终端" @click="openTerminal">▶</button>
+    <button class="rail-btn" title="在此打开终端" @click="openTerminal"><Icon name="play" :size="14" /></button>
   </aside>
 
   <!-- 展开态 -->
@@ -24,8 +24,8 @@
         <span class="ws-inline-title">工作区</span>
         <button class="ws-add" title="添加工作区（选择文件夹）" @click="addWorkspaceFlow">＋</button>
         <button class="icon-btn ws-more" title="更多：隐藏项 / 最近访问 / 收起侧栏"
-                data-testid="sidebar-more" @click="moreOpen = !moreOpen">⌄</button>
-        <button class="icon-btn ws-collapse" title="收起侧边栏" @click="toggleCollapse">«</button>
+                data-testid="sidebar-more" @click="moreOpen = !moreOpen"><Icon name="chevron-down" :size="14" /></button>
+        <button class="icon-btn ws-collapse" title="收起侧边栏" @click="toggleCollapse"><Icon name="chevron-right" :size="14" style="transform:rotate(180deg)" /></button>
       </div>
 
       <!-- 「更多」下拉：把低频开关集中收纳，避免常驻占行 -->
@@ -34,12 +34,12 @@
           <input type="checkbox" v-model="state.showAll" @change="reload" /> 显示隐藏项
         </label>
         <button class="more-item" title="把当前目录设为树根" @click="switchTreeRoot(state.currentDir); moreOpen = false">
-          🎯 当前目录设为树根
+          <Icon name="panel-right" :size="12" /> 当前目录设为树根
         </button>
-        <button class="more-item" @click="copyPath(); moreOpen = false">⧉ 复制当前路径</button>
+        <button class="more-item" @click="copyPath(); moreOpen = false"><Icon name="copy" :size="12" /> 复制当前路径</button>
         <button v-if="recentVisible.length" class="more-item"
                 @click="showGroup.recent = !showGroup.recent; moreOpen = false">
-          🕘 {{ showGroup.recent ? '隐藏' : '显示' }}最近访问（{{ recentVisible.length }}）
+          <Icon name="refresh" :size="12" /> {{ showGroup.recent ? '隐藏' : '显示' }}最近访问（{{ recentVisible.length }}）
         </button>
         <div class="more-note">
           {{ dirsOnly.length }} 个子目录<span v-if="state.treeTruncated"> · 已截断至 1200 项</span>
@@ -50,7 +50,7 @@
         <div v-for="w in workspaces" :key="w.path" class="ws-row"
              :class="{ on: currentWorkspace && w.path === currentWorkspace.path }"
              :title="w.path" @click="switchWorkspace(w)">
-          <span class="ws-ico">{{ w.icon || '📁' }}</span>
+          <span class="ws-ico"><Icon name="folder" :size="14" /></span>
           <span class="ws-row-name">{{ w.name }}</span>
           <span class="ws-row-path">{{ shortPath(w.path) }}</span>
           <span class="ws-row-act" title="移除工作区（不删除文件）" @click.stop="removeWorkspace(w)">×</span>
@@ -68,14 +68,14 @@
       <div class="ws-menu" @click.stop @contextmenu.stop>
         <div class="ws-menu-head">
           <span>工作区</span>
-          <button class="ws-menu-add" @click="openFolderPicker">📂 浏览…</button>
+          <button class="ws-menu-add" @click="openFolderPicker"><Icon name="folder-open" :size="14" /> 浏览…</button>
         </div>
         <div class="ws-list">
           <div v-for="w in workspaces" :key="w.path" class="ws-item"
                :class="{ on: currentWorkspace && w.path === currentWorkspace.path }"
                :title="w.path"
                @click="switchWorkspace(w)">
-            <span class="ws-ico">{{ w.icon || '📁' }}</span>
+            <span class="ws-ico"><Icon name="folder" :size="14" /></span>
             <span class="ws-item-name">{{ w.name }}</span>
             <span class="ws-item-path">{{ shortPath(w.path) }}</span>
             <span class="ws-item-act" title="移除工作区（不删除文件）" @click.stop="removeWorkspace(w)">×</span>
@@ -88,7 +88,7 @@
         <div v-if="addWsMode" class="ws-add-panel">
           <div class="ws-add-title">新建工作区</div>
           <button class="ws-browse" @click="openFolderPicker">
-            <span class="ws-browse-ico">📂</span>
+            <span class="ws-browse-ico"><Icon name="folder-open" :size="16" /></span>
             <span class="ws-browse-txt">浏览并选择文件夹…</span>
             <span class="ws-browse-hint">可视化选择</span>
           </button>
@@ -129,7 +129,7 @@
          后者是既有 13 处测试用 `.search-row .filter` 定位输入框的旧契约。
          两个类名指向同一个元素，不需要维护两份 DOM。 -->
     <div class="tool-row search-row">
-      <span class="search-ico">🔍</span>
+      <span class="search-ico"><Icon name="search" :size="14" /></span>
       <input ref="filterEl" v-model="filter" class="filter path-input"
              :placeholder="toolPlaceholder"
              :title="state.currentDir || ''"
@@ -143,16 +143,18 @@
            不该再占一层；也不进「⌄ 更多」——它是要频繁切换的。 -->
       <button class="icon-btn sort-btn" :class="{ on: sortOpen }"
               data-testid="tree-sort-btn"
-              :title="`排序：${sortLabel}${sort.dir === 'desc' ? ' 降序' : ' 升序'}（点击切换字段）`"
+              :data-sort-key="sort.key"
+              :data-sort-dir="sort.dir"
+              :title="`排序：${sortLabel}（${sortArrow}，点击切换字段）`"
               @click="sortOpen = !sortOpen">
-        <span class="sort-txt">{{ sortLabel }}</span><span class="sort-arrow">{{ sortArrow }}</span>
+        <span class="sort-txt">{{ sortLabel }}</span><span class="sort-arrow"><Icon :name="sort.dir === 'desc' ? 'chevron-down' : 'chevron-up'" :size="12" /></span>
       </button>
 
       <button class="icon-btn copy-btn" title="复制当前路径" data-testid="copy-path-btn"
-              @click="copyPath">⧉</button>
-      <button class="icon-btn" title="上级目录" data-testid="tree-up-btn" @click="goUp">⬆</button>
+              @click="copyPath"><Icon name="copy" :size="14" /></button>
+      <button class="icon-btn" title="上级目录" data-testid="tree-up-btn" @click="goUp"><Icon name="arrow-up" :size="14" /></button>
       <button class="icon-btn" :disabled="loading" title="刷新" data-testid="tree-reload-btn"
-              @click="reload">{{ loading ? '…' : '↻' }}</button>
+              @click="reload"><Icon v-if="!loading" name="refresh" :size="14" /><span v-else>…</span></button>
     </div>
 
     <!-- 排序下拉：字段 + 方向 + 「显示时间/大小」开关。
@@ -205,7 +207,7 @@
            data-testid="tree-up"
            @click="goUp"
            @contextmenu.prevent="openMenu($event, parentDir)">
-        <span class="ico">⬆</span>
+        <span class="ico"><Icon name="arrow-up" :size="14" /></span>
         <span class="nm">上级目录<span class="up-name">（{{ basename(parentDir) || parentDir }}）</span></span>
       </div>
 
@@ -214,7 +216,7 @@
         <div v-for="(m, i) in matches" :key="m.path"
              class="tree-item" :class="{ selected: m.path === state.currentDir, active: i === cursor }"
              :title="m.path" @click="selectDir(m.path)" @contextmenu.prevent="openMenu($event, m.path)">
-          <span class="ico">{{ m.isDir === false ? fileIcon(m) : '📁' }}</span>
+          <span class="ico"><Icon :name="fileIcon(m)" :size="14" /></span>
           <span class="nm" v-html="highlight(m.name)"></span>
           <span v-if="m.agentId" class="tag">{{ m.agent || m.agentId }}</span>
           <span class="hit-path" v-html="highlight(m.rel)"></span>
@@ -230,7 +232,7 @@
         <!-- 已绑定 -->
         <div v-if="boundDirs.length" class="group">
           <div class="group-head" data-testid="bound-group-head" @click="showGroup.bound = !showGroup.bound">
-            <span class="chev">{{ showGroup.bound ? '▾' : '▸' }}</span>
+            <span class="chev" :class="{ open: showGroup.bound }"><Icon name="chevron-right" :size="12" /></span>
             <span>其他已绑定目录</span>
             <span class="group-count">{{ boundDirs.length }}</span>
           </div>
@@ -239,7 +241,7 @@
                  :class="{ selected: b.path === treeRootPath }"
                  :title="'把树切到：' + b.path"
                  @click="switchTreeRoot(b.path)" @contextmenu.prevent="openMenu($event, b.path)">
-              <span class="ico">{{ b.agentIcon || '📁' }}</span>
+              <span class="ico"><Icon :name="b.agentId ? agentIcon(b.agentId) : 'folder'" :size="14" /></span>
               <span class="nm">{{ basename(b.path) }}</span>
               <span class="tag">{{ b.agent || b.agentId }}</span>
             </div>
@@ -249,7 +251,7 @@
         <!-- 最近访问 -->
         <div v-if="recentVisible.length" class="group">
           <div class="group-head" @click="showGroup.recent = !showGroup.recent">
-            <span class="chev">{{ showGroup.recent ? '▾' : '▸' }}</span>
+            <span class="chev" :class="{ open: showGroup.recent }"><Icon name="chevron-right" :size="12" /></span>
             <span>最近访问</span>
             <span class="group-count">{{ recentVisible.length }}</span>
             <button class="mini-btn" title="清空最近访问" @click.stop="clearRecent">清空</button>
@@ -258,7 +260,7 @@
             <div v-for="r in recentVisible" :key="r" class="tree-item recent-item"
                  :class="{ selected: r === treeRootPath }" :title="'把树切到：' + r"
                  @click="switchTreeRoot(r)" @contextmenu.prevent="openMenu($event, r)">
-              <span class="ico">🕘</span>
+              <span class="ico"><Icon name="refresh" :size="14" /></span>
               <span class="nm">{{ basename(r) }}</span>
               <span class="hit-path">{{ shortPath(r) }}</span>
             </div>
@@ -271,7 +273,7 @@
            子目录与文件按文件管理器的习惯同层排列。 -->
         <div class="group">
           <div class="tree-root" :title="treeRootPath" data-testid="tree-root">
-            <span class="root-ico">📂</span>
+            <span class="root-ico"><Icon name="folder-open" :size="16" /></span>
             <span class="root-name" data-testid="tree-root-name"
                   :title="'回到根目录：' + treeRootPath"
                   @click.stop="switchTreeRoot(treeRootPath)">{{ basename(treeRootPath) || treeRootPath }}</span>
@@ -290,9 +292,9 @@
               </svg>
             </button>
             <button class="root-act" title="全部折叠（只留根，方便在深目录里脱身）"
-                    data-testid="tree-collapse-all" @click.stop="collapseAll">⊟</button>
+                    data-testid="tree-collapse-all" @click.stop="collapseAll"><Icon name="minus" :size="14" /></button>
             <button class="root-act" :disabled="loading" title="刷新此目录"
-                    data-testid="tree-root-refresh" @click.stop="reload">↻</button>
+                    data-testid="tree-root-refresh" @click.stop="reload"><Icon name="refresh" :size="14" /></button>
           </div>
           <div v-show="rootOpen" ref="rootList" data-testid="tree-body">
             <!-- 一层一个递归组件：TreeBranch 内部再渲染 TreeBranch -->
@@ -310,7 +312,7 @@
              现在它是独立抽屉：默认收起，展开时才占约 30% 高度，不影响树的滚动位置。 -->
         <div class="art-drawer" :class="{ open: showGroup.artifacts }" data-testid="art-drawer">
           <div class="art-head" @click="showGroup.artifacts = !showGroup.artifacts">
-            <span class="art-chev">{{ showGroup.artifacts ? '▾' : '▸' }}</span>
+            <span class="art-chev" :class="{ open: showGroup.artifacts }"><Icon name="chevron-right" :size="12" /></span>
             <span class="art-title">生成的文件</span>
             <span class="group-count">{{ artifactsShown.length }}</span>
             <span v-if="state.artifactsLoading" class="mini-spin">…</span>
@@ -327,7 +329,7 @@
                  @click="pickArtifact(a)"
                  @contextmenu.prevent="openArtifactMenu($event, a)">
               <span class="chev-space"></span>
-              <span class="ico">{{ fileIcon(a) }}</span>
+              <span class="ico"><Icon :name="fileIcon(a)" :size="14" /></span>
               <span class="nm">{{ a.name }}</span>
               <span class="art-tool" :class="a.source">{{ srcLabel(a) }}</span>
             </div>
@@ -365,16 +367,16 @@
           </template>
           <template v-else>未绑定 Agent</template>
         </span>
-        <span class="chev">{{ showBind ? '▾' : '▴' }}</span>
+        <span class="chev" :class="{ open: showBind }"><Icon name="chevron-right" :size="12" /></span>
       </div>
 
       <div v-show="showBind" class="bind-panel bind-box">
         <div class="field">
           <label for="bind-agent">Agent</label>
           <select id="bind-agent" v-model="selAgent" aria-label="选择 Agent">
-            <option value="__shell__">💻 纯 Shell（不启动 Agent）</option>
+            <option value="__shell__">纯 Shell（不启动 Agent）</option>
             <option v-for="a in state.agents" :key="a.id" :value="a.id">
-              {{ a.icon }} {{ a.name }}{{ avail[a.id] === false ? '（未安装）' : '' }}
+              {{ a.name }}{{ avail[a.id] === false ? '（未安装）' : '' }}
             </option>
           </select>
         </div>
@@ -443,6 +445,8 @@ import {
 } from '../ui/fileSort'
 import FolderPicker from './FolderPicker.vue'
 import TreeBranch from './TreeBranch.vue'
+import Icon from './Icon.vue'
+import { iconFor } from '../ui/fileIcon'
 
 const COLLAPSE_KEY = 'fusionagent.sidebar.collapsed'
 const RECENT_KEY = 'fusionagent.recent.dirs'
@@ -706,7 +710,8 @@ const sortLabel = computed(() => {
   const f = SORT_FIELDS.find(x => x.key === sort.key)
   return f ? f.label : '文件名'
 })
-const sortArrow = computed(() => (sort.dir === 'desc' ? '↓' : '↑'))
+// 方向只用于 title/无障碍文本；视觉上是 Icon 的 chevron 旋转
+const sortArrow = computed(() => (sort.dir === 'desc' ? '降序' : '升序'))
 
 // 点同一列 → 翻转方向；点另一列 → 切过去并用「升序」。
 // 为什么切换列不用降序：文件管理器（资源管理器/Finder）都是这样，
@@ -772,12 +777,11 @@ const dirsOnly = computed(() => {
 
 // 文件图标按类型给，让用户一眼分清「能预览的」和「只能外部打开的」。
 // 用图标的另一个原因：左侧文件很多时，纯文字列表读起来很累。
-const FILE_ICON = {
-  markdown: '📝', text: '📄', code: '📜', csv: '📊', sheet: '📊',
-  doc: '📘', image: '🖼', binary: '⚙', legacy: '📎'
-}
+// 图标映射统一放在 ui/fileIcon.js：目录树 / 预览 / 搜索 / 生成物必须同一套，
+// 否则同一个 .md 会在左边是文档图标、右边是别的图标。
+// 这里只保留一个薄包装，供模板里 fileIcon(f) 调用。
 function fileIcon(f) {
-  return FILE_ICON[f.kind] || '📄'
+  return iconFor(f)
 }
 function fmtBytes(n) {
   return fmtBytesShared(n)
@@ -917,7 +921,7 @@ const boundDirs = computed(() => {
     .filter(n => n.path && normalizePath(n.path) !== cur)
     .map(n => ({
       ...n,
-      agentIcon: (agents[n.agentId] || {}).icon || '📁'
+      agentIcon: agentIcon(n.agentId)
     }))
     .sort((a, b) => a.path.localeCompare(b.path))
 })
@@ -2047,7 +2051,16 @@ watch(showGroup, (v) => {
   font-size: 10.5px; color: var(--text-dim);
 }
 .art-head:hover { color: var(--text); }
-.art-chev { width: 9px; font-size: 9px; flex-shrink: 0; }
+.art-chev { width: 9px; flex-shrink: 0; display: inline-flex; align-items: center; }
+/* 折叠箭头统一用 chevron-right + 90° 旋转表示「展开」。
+   为什么不用 ▾/▸ 字符：字重与 advance width 随字体变，整列会左右漂（实测）。
+   SVG 的旋转中心固定在图形中心，两端形状完全对称。 */
+.chev, .art-chev, .group-head .chev { display: inline-flex; align-items: center; justify-content: center; }
+.chev .ico-svg, .art-chev .ico-svg { transition: transform .15s ease; transform: rotate(0deg); }
+.chev.open .ico-svg, .art-chev.open .ico-svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .chev .ico-svg, .art-chev .ico-svg { transition: none; }
+}
 .art-title { font-weight: 600; }
 .art-body { overflow: auto; padding: 0 4px 6px; min-height: 0; }
 .art-drawer:not(.open) .art-body { display: none; }

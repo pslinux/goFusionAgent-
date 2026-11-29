@@ -58,7 +58,12 @@ export const fileApi = {
   // 另存为：直接给 <a download> 用的地址（同源 cookie 会一并带上）
   downloadUrl: (path) => '/api/file/download?path=' + encodeURIComponent(path || ''),
   // 图片等需要浏览器自己解码的内容：直接给 <img> 用的地址
-  rawUrl: (path) => '/api/file/raw?path=' + encodeURIComponent(path || '')
+  rawUrl: (path) => '/api/file/raw?path=' + encodeURIComponent(path || ''),
+  // 终端输出里的路径 → 真实绝对路径（v4.1.3）。
+  // dir 传该终端的 cwd：相对路径必须相对它解析，前端不知道这件事。
+  resolvePath: (text, dir) =>
+    j('/api/file/resolve-path?text=' + encodeURIComponent(text || '') +
+      '&dir=' + encodeURIComponent(dir || ''))
 }
 
 // 资产（Agent 生成的文件）台账。

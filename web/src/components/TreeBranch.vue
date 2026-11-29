@@ -36,7 +36,7 @@
            否则「没有子目录的节点」与「有子目录的节点」图标列会差 15px，
            整个树看着像被啃掉一块。 -->
       <span v-else class="chev-space"></span>
-      <span class="ico">{{ dir.agentIcon || '📁' }}</span>
+      <span class="ico"><Icon name="folder" :size="14" /></span>
       <!-- 名称 + 元信息分两行：单行里「名字 · 大小 · 时间」挤在一起时，
            长文件名会把大小顶成省略号，或者反过来把名字压成两三个字。
            v4.1.2 起默认两行（名称一行、元信息一行），列宽不够时才折叠回单行。 -->
@@ -105,6 +105,7 @@
 //   - 点目录箭头：只展开/折叠，不改变当前目录（避免「想看一眼就跳走了」）
 //   - 双击目录名：展开并进入（老习惯）
 import { computed } from 'vue'
+import Icon from './Icon.vue'
 
 const props = defineProps({
   dir: { type: Object, required: true },
@@ -179,6 +180,20 @@ function fileTitle(f) {
   padding: 4px 8px; border-radius: 5px;
   cursor: pointer; font-size: 12.5px; position: relative;
 }
+/* 图标要对齐**名称那一行**，不是整行中心。
+   行内是「名称 + 元信息」两行（高约 31px），如果按 align-items:center 对齐，
+   图标会落在两行中间，与文件名视觉上差 6px —— 看起来像图标飘着。
+   修法：图标自己 self-align:flex-start 并加一点上偏移，
+   与 .nm 的 line-height 对齐（1.35 × 12.5px ≈ 17px，图标 14px，留 1.5px 让它居中）。 */
+.tree-item > .ico {
+  align-self: flex-start;
+  margin-top: 1.5px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+/* 同理：chevron 与大小列也要对齐名称行 */
+.tree-item > .chev-btn,
+.tree-item > .chev-space { align-self: flex-start; margin-top: 1px; }
+.tree-item > .col-size { align-self: flex-start; margin-top: 1px; }
 .tree-item:hover { background: rgba(255,255,255,.05); }
 .tree-item.selected { background: rgba(79,140,255,.15); color: var(--accent); }
 .tree-item.selected::before {

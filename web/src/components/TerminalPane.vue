@@ -24,6 +24,35 @@
       <button class="btn ghost sm" @click="copyAll">复制输出</button>
       <button class="btn ghost sm" @click="$emit('export', tab)">导出…</button>
     </div>
+
+    <!-- 路径点击菜单（v4.1.3）：终端里的路径点一下，选在哪看。
+         为什么给菜单而不是直接打开：三个去向都是合理需求——
+         侧栏（边写代码边看文档）、浮窗（要大面积读）、外部应用（要看渲染效果/编辑）。
+         默认「侧栏预览」并记住上次选择，高频路径只需一次点击。 -->
+    <div v-if="pathMenu.show" class="path-mask" @click="closePathMenu" @contextmenu.prevent="closePathMenu"></div>
+    <div v-if="pathMenu.show" class="path-menu" :style="{ left: pathMenu.x + 'px', top: pathMenu.y + 'px' }"
+         @click.stop>
+      <div class="pm-head" :title="pathMenu.item.path">
+        <Icon :name="iconFor({ kind: pathMenu.item.kind, ext: pathMenu.item.ext, name: pathMenu.item.name })" :size="14" />
+        <span class="pm-name">{{ pathMenu.item.name }}</span>
+        <span class="pm-meta">{{ fmtBytes(pathMenu.item.size) }}</span>
+      </div>
+      <div class="pm-sub" :title="pathMenu.item.path">{{ pathMenu.item.path }}</div>
+      <div class="pm-sep"></div>
+      <button class="pm-item" data-testid="pm-dock" @click="openPath('dock')">
+        <Icon name="panel-right" :size="14" /> 在右侧预览<span class="pm-hint">侧栏</span>
+      </button>
+      <button class="pm-item" data-testid="pm-float" @click="openPath('float')">
+        <Icon name="columns" :size="14" /> 在浮窗中打开
+      </button>
+      <button class="pm-item" data-testid="pm-external" @click="openPath('external')">
+        <Icon name="external-link" :size="14" /> 用外部应用打开
+      </button>
+      <div class="pm-sep"></div>
+      <button class="pm-item" @click="copyPath">
+        <Icon name="copy" :size="14" /> 复制路径
+      </button>
+    </div>
   </div>
 </template>
 
@@ -32,14 +61,79 @@ import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { setTabStatus } from '../store'
+import { setTabStatus, selectFile } from '../store'
 import { toast } from '../ui/feedback'
+import { attachPathLinks } from '../ui/terminalLinks'
+import { iconFor } from '../ui/fileIcon'
+import { fmtBytes } from '../ui/fileSort'
+import { fileApi } from '../api/file'
+import Icon from './Icon.vue'
 
 const props = defineProps({
   tab: { type: Object, required: true },
   active: { type: Boolean, default: false }
 })
-defineEmits(['restart', 'export'])
+const emit = defineEmits(['restart', 'export', 'open-preview'])
+
+// ---------- 终端里的可点击路径（v4.1.3） ----------
+const pathMenu = ref({ show: false, x: 0, y: 0, item: {} })
+// 记住上次选的去向：连续看多个文件时不用每次重新选
+const OPEN_MODE_KEY = 'fusionagent.terminal.openMode'
+let pathLinks = null
+
+function rememberMode(mode) {
+  try { localStorage.setItem(OPEN_MODE_KEY, mode) } catch { /* 隐私模式 */ }
+}
+
+function onPathClick(item, event) {
+  // 菜单出现在鼠标位置，但要做边界收敛，否则贴右/贴底时会被裁掉
+  const pad = 10
+  const W = 250
+  const H = 210
+  let x = (event && event.clientX ? event.clientX : 120) + 6
+  let y = (event && event.clientY ? event.clientY : 120) + 6
+  if (x + W > window.innerWidth - pad) x = window.innerWidth - W - pad
+  if (y + H > window.innerHeight - pad) y = window.innerHeight - H - pad
+  pathMenu.value = { show: true, x: Math.max(pad, x), y: Math.max(pad, y), item }
+}
+
+function closePathMenu() {
+  pathMenu.value = { ...pathMenu.value, show: false }
+}
+
+function openPath(mode) {
+  const item = pathMenu.value.item
+  closePathMenu()
+  if (!item || !item.path) return
+  rememberMode(mode)
+  if (mode === 'external') {
+    fileApi.open(item.path).catch(e => toast('打开失败：' + e.message, 'error', 4500))
+    return
+  }
+  // dock / float：交给父组件决定容器（Workbench 持有预览面板与浮窗状态）
+  selectFile({
+    name: item.name,
+    path: item.path,
+    isDir: false,
+    size: item.size,
+    mtime: item.mtime,
+    ext: item.ext,
+    kind: item.kind,
+    line: item.line,
+    col: item.col
+  })
+  emit('open-preview', { mode, item })
+  toast(mode === 'float' ? '已在浮窗打开' : '已在右侧预览打开', 'info', 1600)
+}
+
+function copyPath() {
+  const p = pathMenu.value.item?.path
+  closePathMenu()
+  if (!p) return
+  navigator.clipboard.writeText(p)
+    .then(() => toast('已复制路径'))
+    .catch(() => toast('复制失败：浏览器拒绝剪贴板访问', 'error'))
+}
 
 const termEl = ref(null)
 const error = ref('')
@@ -183,7 +277,20 @@ function readAll() {
 }
 
 // 暴露给父组件（Workbench 的导出功能需要读取每个 Tab 的输出）
-defineExpose({ readAll })
+defineExpose({
+  readAll,
+  // writeTestLine 仅供 E2E 使用：直接把一段文本写进终端缓冲。
+  //
+  // 为什么需要它：验证「终端里的路径可点」必须让缓冲里出现一行确定的文本，
+  // 但用键盘输入不可靠——Agent 模式下输入会被当成工具调用并被确认卡片拦住，
+  // 纯 Shell 模式下又受 shell 提示符/回显/编码影响。
+  // 这个方法只写缓冲（等价于程序输出），不碰 PTY，因此与运行环境无关。
+  //
+  // 安全性：它不做任何特权操作，只是 term.write；生产代码不会调用它。
+  writeTestLine(text) {
+    if (term && typeof text === 'string') term.writeln(text)
+  }
+})
 
 function sendRaw(obj) {
   if (ws && ws.readyState === WebSocket.OPEN) {
@@ -237,6 +344,14 @@ onMounted(() => {
 
   term.onData(data => sendRaw({ type: 'input', data }))
 
+  // 路径链接必须在 term.open 之后注册：xterm 需要渲染器已就绪才能算坐标。
+  // getDir 用函数而不是值：用户可以在这个 Tab 里 cd 到别处（终端自己改 cwd），
+  // 虽然我们拿不到实时 cwd，但用「开 Tab 时的目录」比用浏览器位置准得多。
+  pathLinks = attachPathLinks(term, {
+    getDir: () => props.tab.dir || '',
+    onOpen: onPathClick
+  })
+
   connect()
 
   ro = new ResizeObserver(() => {
@@ -253,6 +368,7 @@ onBeforeUnmount(() => {
   if (retryTimer) clearTimeout(retryTimer)
   if (resizeTimer) clearTimeout(resizeTimer)
   clearRetryCountdown()
+  if (pathLinks) { try { pathLinks.dispose() } catch { /* ignore */ } }
   if (ro) { try { ro.disconnect() } catch (e) {} }
   if (ws) { try { ws.close() } catch (e) {} }
   if (term) { try { term.dispose() } catch (e) {} }
@@ -295,4 +411,36 @@ watch(() => props.tab.id, () => {
 .conn.failed { background: rgba(248,81,73,.14); color: var(--red); border-bottom-color: rgba(248,81,73,.4); }
 .conn .link { background: none; border: none; color: var(--accent); text-decoration: underline; font-size: 12px; padding: 0 2px; }
 @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+
+/* ---------- 路径点击菜单（v4.1.3） ---------- */
+/* 遮罩透明但必须存在：点外部关闭菜单，且要挡住 xterm 的选区事件 */
+.path-mask { position: fixed; inset: 0; z-index: 60; background: transparent; }
+.path-menu {
+  position: fixed; z-index: 61; width: 250px;
+  background: #12161d; border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.55); padding: 5px;
+  font-size: 12px; color: var(--text-dim);
+}
+.pm-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 7px 3px; color: var(--text); font-weight: 500;
+}
+.pm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-meta { font-size: 10px; color: var(--text-mute); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.pm-sub {
+  padding: 0 7px 6px; font-size: 10px; color: var(--text-mute);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left;
+}
+.pm-sep { height: 1px; background: var(--border); margin: 4px 2px; }
+.pm-item {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  background: none; border: 0; color: var(--text-dim);
+  font-size: 12px; padding: 7px 8px; border-radius: 5px;
+  cursor: pointer; text-align: left;
+}
+.pm-item:hover { background: rgba(255,255,255,.06); color: var(--text); }
+.pm-hint {
+  margin-left: auto; font-size: 9.5px; color: var(--text-mute);
+  border: 1px solid var(--border); border-radius: 3px; padding: 0 4px;
+}
 </style>

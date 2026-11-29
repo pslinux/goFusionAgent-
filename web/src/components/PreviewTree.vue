@@ -20,10 +20,10 @@
                 stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </span>
-      <span class="pt-ico">📁</span>
+      <span class="pt-ico"><Icon name="folder" :size="12" /></span>
       <span class="pt-name">{{ baseName(dir) || dir }}</span>
       <span class="pt-count">{{ kids.length }}</span>
-      <button class="pt-act" title="刷新此目录" @click.stop="ctx.reload(dir)">↻</button>
+      <button class="pt-act" title="刷新此目录" @click.stop="ctx.reload(dir)"><Icon name="refresh" :size="12" /></button>
     </div>
 
     <template v-if="ctx.isOpen(dir)">
@@ -39,7 +39,7 @@
            :title="f.path + '  ·  ' + sizeOf(f)"
            @click.stop="ctx.pick(f)" @contextmenu.prevent="ctx.menu($event, f)">
         <span class="pt-chev space"></span>
-        <span class="pt-ico">{{ iconOf(f) }}</span>
+        <span class="pt-ico"><Icon :name="iconOf(f)" :size="12" /></span>
         <span class="pt-name">{{ f.name }}</span>
         <span class="pt-size">{{ sizeOf(f) }}</span>
       </div>
@@ -61,6 +61,9 @@
 // 能力对齐 DeepSeek Harness 的目录树：逐层展开、延迟加载、文件图标与大小、
 // 右键菜单、刷新单层、自动展开到当前文件、搜索过滤（扁平列表在父组件里）。
 import { computed } from 'vue'
+import Icon from './Icon.vue'
+import { iconFor } from '../ui/fileIcon'
+import { fmtBytes } from '../ui/fileSort'
 
 const props = defineProps({
   dir: { type: String, required: true },
@@ -86,19 +89,15 @@ function baseName(p) {
   return parts[parts.length - 1] || p
 }
 
-const FILE_ICON = {
-  markdown: '📝', text: '📄', code: '📜', csv: '📊', sheet: '📊',
-  doc: '📘', image: '🖼', binary: '⚙', legacy: '📎'
-}
+// 图标映射统一在 ui/fileIcon.js：右侧树与左侧树、预览正文必须同一套
 function iconOf(f) {
-  return FILE_ICON[f.kind] || '📄'
+  return iconFor(f)
 }
 
+// 复用共享实现：这里原来自己拼了一份，与左侧树精度不同
+// （左侧 3.0 MB / 这里 3.0 MB 恰好一致，但 999 B 与 1 KB 的边界会差一个单位）
 function sizeOf(f) {
-  const n = Number(f.size || 0)
-  if (n < 1024) return n + ' B'
-  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB'
-  return (n / 1024 / 1024).toFixed(1) + ' MB'
+  return fmtBytes(f.size)
 }
 </script>
 

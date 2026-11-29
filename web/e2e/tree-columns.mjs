@@ -170,16 +170,20 @@ await page.screenshot({ path: path.join(SHOT, 'tree-sort-menu.png'), clip: { x: 
 await page.locator('[data-testid="sort-size"]').click()
 await page.waitForTimeout(500)
 const labelAfter = (await sortBtn.innerText()).replace(/\s+/g, ' ')
+const dirAfter = await sortBtn.getAttribute('data-sort-dir')
 ok(/大小/.test(labelAfter), '按钮显示当前排序列', labelAfter)
-ok(/[↓↑]/.test(labelAfter), '按钮显示排序方向', labelAfter)
+// 方向不再靠字符 ↓↑（已换成 SVG chevron，innerText 里看不到），
+// 改读 data-sort-dir：这是状态的真实来源，比解析文本可靠。
+ok(dirAfter === 'asc' || dirAfter === 'desc', '按钮暴露排序方向', String(dirAfter))
 
 // 再点同一列 → 翻转方向
+const before = dirAfter
 await sortBtn.click()
 await page.waitForTimeout(300)
 await page.locator('[data-testid="sort-size"]').click()
 await page.waitForTimeout(500)
-const flipped = (await sortBtn.innerText()).replace(/\s+/g, ' ')
-ok(flipped !== labelAfter, '再点同一列翻转方向', `${labelAfter} → ${flipped}`)
+const dirFlipped = await sortBtn.getAttribute('data-sort-dir')
+ok(dirFlipped !== before, '再点同一列翻转方向', `${before} → ${dirFlipped}`)
 
 // 目录恒在文件之前：回到项目根，切到「大小」后仍成立
 await page.locator('.path-input').fill('D:\\coding\\融合Agent')

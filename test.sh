@@ -89,6 +89,8 @@ else
   # 列布局与排序（v4.1.2）：量真实间距而不是看截图——scoped CSS 失效时
   # 单行截图看起来正常，量出来才会露馅（实测 gap 为负）。
   node e2e/tree-columns.mjs || fail=1
+  # 终端里的路径可点（v4.1.3）：写一行真实路径进缓冲 → 点击 → 断言打开方式菜单
+  node e2e/terminal-paths.mjs || fail=1
   node e2e/workspace-suite.mjs || fail=1
   node e2e/folder-picker-suite.mjs || fail=1
   node e2e/mkdir-api.mjs || fail=1

@@ -102,12 +102,19 @@ describe('路径与绑定工具', () => {
   })
 
   it('agentById / agentIcon 命中与兜底', () => {
+    // v4.1.3：agentIcon 的语义从「返回 emoji」改成「返回 <Icon> 的图标名」。
+    // 原因：emoji 会进 <option> 里（只能放纯文本），且无法跟随主题色。
     state.agents = [{ id: 'codex', name: 'Codex', icon: '🤖' }]
     expect(agentById('codex').name).toBe('Codex')
     expect(agentById('missing')).toBeNull()
-    expect(agentIcon('codex')).toBe('🤖')
-    expect(agentIcon('Codex')).toBe('🤖')
-    expect(agentIcon('nope')).toBe('💻')
+    // 按 id 命中 → codex 的线性图标
+    expect(agentIcon('codex')).toBe('file-code')
+    // 按 name 也能命中（内部先查到 agent 再取 id）
+    expect(agentIcon('Codex')).toBe('file-code')
+    // 未知 Agent → 通用终端图标（不再返回 emoji，也不再给空串）
+    expect(agentIcon('nope')).toBe('terminal')
+    // 即使后端的 icon 字段是 emoji，也绝不返回 emoji
+    expect(agentIcon('codex')).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u)
   })
 })
 

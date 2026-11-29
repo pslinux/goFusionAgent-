@@ -9,9 +9,9 @@
     <!-- 折叠态：只留一条竖向工具轨（浮窗里不折叠） -->
     <div v-if="collapsed && !embedded" class="pv-rail">
       <button class="rail-btn" title="展开预览" @click="collapsed = false">«</button>
-      <button class="rail-btn" title="刷新（重新读取文件与目录）" @click="refreshAll">↻</button>
-      <button class="rail-btn" title="外部打开" @click="openExternal()">↗</button>
-      <button class="rail-btn" title="浮窗查看" @click="$emit('float')">⧉</button>
+      <button class="rail-btn" title="刷新（重新读取文件与目录）" @click="refreshAll"><Icon name="refresh" :size="14" /></button>
+      <button class="rail-btn" title="外部打开" @click="openExternal()"><Icon name="arrow-up-right" :size="14" /></button>
+      <button class="rail-btn" title="浮窗查看" @click="$emit('float')"><Icon name="columns" :size="14" /></button>
     </div>
 
     <template v-else>
@@ -19,11 +19,11 @@
         <span class="pv-title">预览</span>
         <span class="pv-sub" :title="file?.path || ''">{{ file ? file.name : '（未选择文件）' }}</span>
         <button class="icon-btn" :title="wide ? '恢复默认宽度' : '加宽（内容一行较长）'"
-                @click="toggleWide">{{ wide ? '⇥' : '⇤' }}</button>
+                @click="toggleWide"><Icon :name="wide ? 'panel-collapse' : 'panel-expand'" :size="14" /></button>
         <button class="icon-btn" title="刷新：重新读取文件内容与目录树" :disabled="refreshing"
-                data-testid="pv-refresh" @click="refreshAll">{{ refreshing ? '…' : '↻' }}</button>
+                data-testid="pv-refresh" @click="refreshAll"><Icon v-if="!refreshing" name="refresh" :size="14" /><span v-else>…</span></button>
         <button v-if="!embedded" class="icon-btn" title="在浮窗中打开（可拖动、可缩放）"
-                data-testid="pv-float" @click="$emit('float')">⧉</button>
+                data-testid="pv-float" @click="$emit('float')"><Icon name="columns" :size="14" /></button>
         <button class="icon-btn" title="收起预览" @click="collapsed = true">»</button>
       </div>
 
@@ -47,7 +47,7 @@
         <!-- 元信息：文件从哪来、多大、什么时候改的。浏览文件夹时显示目录信息 -->
         <div class="pv-meta">
           <template v-if="browsingDir">
-            <span class="chip kind">📂 文件夹</span>
+            <span class="chip kind"><Icon name="folder" :size="12" /> 文件夹</span>
             <span class="dim" :title="browsingDir">{{ shortDir(browsingDir) }}</span>
             <span class="dim">{{ dirEntries.length }} 项</span>
             <span class="spacer"></span>
@@ -81,7 +81,7 @@
           <span class="spacer"></span>
           <div class="more-wrap">
             <button class="btn ghost sm" title="更多操作（打开方式 / 显示 / 另存为）"
-                    data-testid="pv-more" @click="moreOpen = !moreOpen">⋯</button>
+                    data-testid="pv-more" @click="moreOpen = !moreOpen"><Icon name="more" :size="14" /></button>
             <div v-if="moreOpen" class="more-mask" @click="moreOpen = false" @contextmenu.prevent="moreOpen = false"></div>
             <div v-if="moreOpen" class="more-menu">
               <div class="ctx-item" @click="act('dock')">在侧边栏打开</div>
@@ -103,13 +103,13 @@
                另外这也让「未选文件时先浏览目录」天然成立。 -->
           <div v-if="browsingDir">
             <p class="pv-note">
-              📂 {{ shortDir(browsingDir) }}
+              <Icon name="folder-open" :size="14" /> {{ shortDir(browsingDir) }}
               <span class="dim">（{{ dirEntries.length }} 项 · 点下面的条目直接预览）</span>
             </p>
             <div v-if="dirEntries.length">
               <div v-for="n in dirEntries" :key="n.path" class="pt-flat"
                    :title="n.path" @click="pickNode(n)" @contextmenu.prevent="openMenu($event, n)">
-                <span class="pt-flat-ico">{{ n.isDir ? '📁' : iconOf(n) }}</span>
+                <span class="pt-flat-ico"><Icon :name="iconFor(n)" :size="14" /></span>
                 <span class="pt-flat-name">{{ n.name }}</span>
                 <span class="pt-flat-dir">{{ n.isDir ? '文件夹' : fmtBytes(n.size) }}</span>
               </div>
@@ -219,18 +219,18 @@
         <div v-if="treeOpen" class="pv-tree-grip" title="拖动调整目录树高度（双击恢复默认）"
              @mousedown.prevent="startTreeResize" @dblclick="resetTreeHeight"></div>
         <div class="pv-tree-head" @click="treeOpen = !treeOpen">
-          <span class="chev">{{ treeOpen ? '▾' : '▸' }}</span>
+          <span class="chev" :class="{ open: treeOpen }"><Icon name="chevron-right" :size="12" /></span>
           <span>所在目录</span>
           <span class="pv-tree-count">{{ treeItems.length }}</span>
           <span class="spacer"></span>
           <button class="mini-act" title="刷新目录" :disabled="treeBusy"
-                  @click.stop="reloadTree(treeRoot)">↻</button>
+                  @click.stop="reloadTree(treeRoot)"><Icon name="refresh" :size="12" /></button>
           <button class="mini-act" title="全部折叠" @click.stop="collapseAll">折叠</button>
         </div>
         <div v-show="treeOpen" class="pv-tree-body">
           <!-- 搜索：与左侧目录树同一套语义（过滤已加载的层级） -->
           <div class="pv-tree-search">
-            <span class="sch-ico">🔍</span>
+            <span class="sch-ico"><Icon name="search" :size="12" /></span>
             <input v-model="treeQuery" class="sch-inp" placeholder="在已加载的目录里查找…"
                    data-testid="pv-tree-search" />
             <button v-if="treeQuery" class="sch-x" title="清除" @click="treeQuery = ''">×</button>
@@ -244,7 +244,7 @@
             <div v-for="n in treeHits" :key="n.path" class="pt-flat"
                  :class="{ on: n.path === file?.path }" :title="n.path"
                  @click="pickNode(n)" @contextmenu.prevent="openMenu($event, n)">
-              <span class="pt-flat-ico">{{ n.isDir ? '📁' : iconOf(n) }}</span>
+              <span class="pt-flat-ico"><Icon :name="iconFor(n)" :size="14" /></span>
               <span class="pt-flat-name">{{ n.name }}</span>
               <span class="pt-flat-dir">{{ shortDir(n.dir) }}</span>
             </div>
@@ -288,6 +288,8 @@ import { state, selectFile } from '../store'
 import { toast } from '../ui/feedback'
 import { fileApi } from '../api/file'
 import PreviewTree from './PreviewTree.vue'
+import Icon from './Icon.vue'
+import { iconFor } from '../ui/fileIcon'
 import MarkdownMessage from './MarkdownMessage.js'
 
 const emit = defineEmits(['float', 'dock-float'])
@@ -834,12 +836,10 @@ function shortDir(p) {
 // 而这段模板原来只存在于「搜索结果」分支里 —— 那条分支以前从没人走到过，
 // 所以函数缺失一直没暴露。**新增一条渲染分支时，要把该分支用到的所有 helper 一起补齐。**
 const FILE_ICON = {
-  markdown: '📝', text: '📄', code: '📜', csv: '📊', sheet: '📊',
-  doc: '📘', image: '🖼', binary: '⚙', legacy: '📎'
+  // 已迁移到 ui/fileIcon.js 的统一映射，这里保留空表仅为向后兼容（勿再填）
 }
 function iconOf(n) {
-  if (!n) return '📄'
-  return FILE_ICON[n.kind] || '📄'
+  return iconFor(n)
 }
 
 function collapseTree() {
@@ -1208,7 +1208,13 @@ defineExpose({ reload, refreshAll })
   font-size: 11px; color: var(--text-dim); cursor: pointer; user-select: none;
 }
 .pv-tree-head:hover { color: var(--text); background: rgba(255,255,255,.03); }
-.pv-tree-head .chev { width: 9px; font-size: 9px; }
+.pv-tree-head .chev { width: 9px; display: inline-flex; align-items: center; justify-content: center; }
+/* chevron 旋转：闭合指向右，展开转 90° 朝下（与目录树同一套语义） */
+.pv-tree-head .chev .ico-svg { transition: transform .15s ease; }
+.pv-tree-head .chev.open .ico-svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .pv-tree-head .chev .ico-svg { transition: none; }
+}
 .pv-tree-head .spacer { flex: 1; }
 .pv-tree-count { font-size: 9.5px; background: rgba(255,255,255,.06); border-radius: 8px; padding: 0 5px; }
 .mini-act {
