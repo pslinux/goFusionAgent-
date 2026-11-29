@@ -126,6 +126,10 @@ if "%SKIP_E2E%"=="1" (
   if errorlevel 1 set fail=1
   node e2e\tree-v36.mjs
   if errorlevel 1 set fail=1
+  REM Column layout + sorting (v4.1.2): measures real gaps instead of eyeballing,
+  REM because scoped-CSS regressions look fine in a screenshot of one row.
+  node e2e\tree-columns.mjs
+  if errorlevel 1 set fail=1
   node e2e\workspace-suite.mjs
   if errorlevel 1 set fail=1
   node e2e\folder-picker-suite.mjs

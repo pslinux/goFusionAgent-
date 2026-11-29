@@ -7,7 +7,7 @@
     <div v-if="!skipSelf" class="tree-item tb-dir"
          :class="{ selected: dir.path === ctx.currentDir, bound: dir.agentId, active: dir.path === ctx.cursorPath }"
          :style="{ paddingLeft: 8 + depth * 14 + 'px' }"
-         :title="dir.path"
+         :title="dirTitle"
          data-testid="tree-dir"
          :data-depth="depth"
          @click="ctx.onDirClick(dir)"
@@ -37,9 +37,26 @@
            整个树看着像被啃掉一块。 -->
       <span v-else class="chev-space"></span>
       <span class="ico">{{ dir.agentIcon || '📁' }}</span>
-      <span class="nm">{{ dir.name }}</span>
-      <span v-if="dir.agentId" class="tag">{{ dir.agent || dir.agentId }}</span>
+      <!-- 名称 + 元信息分两行：单行里「名字 · 大小 · 时间」挤在一起时，
+           长文件名会把大小顶成省略号，或者反过来把名字压成两三个字。
+           v4.1.2 起默认两行（名称一行、元信息一行），列宽不够时才折叠回单行。 -->
+      <span class="nm-wrap">
+        <span class="nm">{{ dir.name }}</span>
+        <span v-if="ctx.showMeta" class="meta">
+          <!-- 时间在前、Agent 标签在后：时间对所有目录都有，标签只对已绑定的有。
+               反过来会把时间挤出可视区——长 Agent 名（「Fusion Agent（自带）」）
+               会把后面的元素顶没，实测整行只剩标签、一个时间都看不到。 -->
+          <span class="mt">{{ ctx.fmtListTime(dir.dirMtime || dir.mtime) }}</span>
+          <span v-if="dir.agentId" class="tag" :title="'已绑定：' + (dir.agent || dir.agentId)">
+            {{ agentShort }}
+          </span>
+        </span>
+      </span>
       <span v-if="loadingThis" class="mini-spin">…</span>
+      <!-- 大小列独立成格：tabular-nums + 固定宽度，让整列数字右对齐。
+           挤在名称后面时，每行的小数点位置都不一样，扫读很不舒服。
+           目录不显示 0 B（会被误读成空目录），统一给破折号。 -->
+      <span class="col-size" :title="dirSizeTitle">{{ ctx.fmtBytes(0, true) }}</span>
     </div>
 
     <template v-if="open">
@@ -53,14 +70,19 @@
       <div v-for="f in files" :key="f.path" class="tree-item tb-file file-item"
            :class="{ selected: f.path === ctx.selectedPath }"
            :style="{ paddingLeft: 8 + (depth + 1) * 14 + 'px' }"
-           :title="f.path + '  ·  ' + (f.size != null ? ctx.fmtBytes(f.size) : '')"
+           :title="fileTitle(f)"
            data-testid="tree-file"
            @click.stop="ctx.onFileClick(f)"
            @contextmenu.prevent="ctx.onFileMenu($event, f)">
         <span class="chev-space"></span>
         <span class="ico">{{ ctx.fileIcon(f) }}</span>
-        <span class="nm">{{ f.name }}</span>
-        <span class="file-size">{{ ctx.fmtBytes(f.size) }}</span>
+        <span class="nm-wrap">
+          <span class="nm">{{ f.name }}</span>
+          <span v-if="ctx.showMeta" class="meta">
+            <span class="mt">{{ ctx.fmtListTime(f.mtime) }}</span>
+          </span>
+        </span>
+        <span class="col-size">{{ ctx.fmtBytes(f.size) }}</span>
       </div>
       <div v-if="!kids.length && !ctx.loading[dir.path]" class="tb-empty"
            :style="{ paddingLeft: 22 + (depth + 1) * 14 + 'px' }">
@@ -71,7 +93,7 @@
 </template>
 
 <script setup>
-// 左侧目录树的**递归**节点（v3.6.0）。
+// 左侧目录树的**递归**节点（v3.6.0，v4.1.2 加列对齐与元信息行）。
 //
 // 为什么必须递归：旧实现把「子目录」写死成两层（root 的 children + grandchildren），
 // 文件又是另一个平铺分组。深层目录根本点不到，用户只能靠路径框手输。
@@ -108,12 +130,75 @@ const hasKids = computed(() => {
 const open = computed(() => props.ctx.isOpen(props.dir.path))
 const loadingThis = computed(() => !!props.ctx.loading[props.dir.path])
 const errThis = computed(() => props.ctx.error[props.dir.path] || '')
+
+// 目录行提示：路径 + 修改时间 + 创建时间（不在列表里显示全量，避免挤爆）
+const dirTitle = computed(() => {
+  const parts = [props.dir.path]
+  const mt = props.ctx.fmtFullTime(props.dir.dirMtime || props.dir.mtime)
+  if (mt) parts.push('修改：' + mt)
+  const ct = props.ctx.fmtFullTime(props.dir.ctime)
+  if (ct && props.ctx.ctimeIsReal(props.dir)) parts.push('创建：' + ct)
+  if (props.dir.agentId) parts.push('已绑定：' + (props.dir.agent || props.dir.agentId))
+  return parts.join('  ·  ')
+})
+const dirSizeTitle = computed(() => (props.dir.agentId ? '目录（已绑定 Agent）' : '目录'))
+
+// 标签文字要短：「Fusion Agent（自带）」有 15 字宽，塞在时间旁边会把时间挤没。
+// 这里只取「括号/空格之前的第一段」并截断，完整名放进 title。
+// 为什么不干脆不显示：目录绑定关系是这棵树的核心信息（决定在这里开终端跑哪个 Agent），
+// 隐藏掉用户就分不清哪些目录已经配好了。
+const agentShort = computed(() => {
+  const raw = String(props.dir.agent || props.dir.agentId || '')
+  const head = raw.split(/[（(\s]/)[0] || raw
+  return head.length > 6 ? head.slice(0, 6) + '…' : head
+})
+
+// 文件行提示：路径 + 大小 + 修改 / 创建时间
+function fileTitle(f) {
+  const parts = [f.path]
+  if (f.size != null) parts.push(props.ctx.fmtBytes(f.size))
+  const mt = props.ctx.fmtFullTime(f.mtime)
+  if (mt) parts.push('修改：' + mt)
+  const ct = props.ctx.fmtFullTime(f.ctime)
+  if (ct && props.ctx.ctimeIsReal(f)) parts.push('创建：' + ct)
+  return parts.join('  ·  ')
+}
 </script>
 
 <style scoped>
+/* ---------- 行布局（必须在**本组件**里定义） ----------
+   踩过的坑（这是「文件名与大小太紧」的真正根因）：
+   .tree-item 的 display:flex / gap / padding 原本只写在 DirectoryTree.vue 的
+   <style scoped> 里。scoped 样式**不跨组件生效**——TreeBranch 渲染出来的行
+   拿到的是自己的 data-v 哈希，匹配不到父组件的规则，于是这些行一直是
+   display:block，图标、名称、大小三个 inline 元素首尾相接挤成一团，
+   大小列还被压到 10px 宽。
+   诊断方式：getComputedStyle(row).display === 'block' 就说明布局没生效。 */
+.tree-item {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 8px; border-radius: 5px;
+  cursor: pointer; font-size: 12.5px; position: relative;
+}
+.tree-item:hover { background: rgba(255,255,255,.05); }
+.tree-item.selected { background: rgba(79,140,255,.15); color: var(--accent); }
+.tree-item.selected::before {
+  content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 2px;
+  background: var(--accent); border-radius: 2px;
+}
+.tree-item .ico { font-size: 12px; flex-shrink: 0; }
+
 .tb-dir { font-weight: 500; }
+.tree-item.bound .nm { color: var(--text); }
 .tb-file { color: var(--text-dim); }
-.tb-file .ico { opacity: .9; }
+.file-item { font-size: 12px; color: var(--text-dim); }
+.file-item .ico { font-size: 11.5px; opacity: .9; }
+.file-item.selected { color: var(--accent); }
+.tree-item .tag {
+  font-size: 9px; background: rgba(79,140,255,.16); color: var(--accent);
+  padding: 1px 5px; border-radius: 4px;
+  flex-shrink: 1; min-width: 0; max-width: 6.5em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .tb-chev {
   flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
@@ -134,7 +219,6 @@ const errThis = computed(() => props.ctx.error[props.dir.path] || '')
   width: 22px; height: 22px;
   transform: translate(-50%, -50%);
 }
-/* 竖向留白让 14px 的可点区域在 20px 行高里不显拥挤，同时给 hover 一点边界 */
 .tb-chev:hover { color: var(--accent); background: rgba(79, 140, 255, .12); }
 .tb-chev:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .chev-svg {
@@ -154,4 +238,48 @@ const errThis = computed(() => props.ctx.error[props.dir.path] || '')
 }
 .tb-err { color: var(--red); font-size: 10.5px; padding: 2px 6px; cursor: pointer; }
 .tb-empty { color: var(--text-mute); font-size: 10.5px; padding: 2px 6px; }
+
+/* ---------- 名称 + 元信息（v4.1.2） ---------- */
+/* nm-wrap 吃掉剩余宽度并允许收缩：min-width:0 是关键，
+   否则 flex 子项的最小内容宽度会把大小列挤出可视区（长文件名的经典坑）。
+   width:100% 也必需：列方向 flex 容器的宽度若由内容决定，
+   子项 .nm 的右边缘会落在文字末尾而不是单元格末尾，量出来就是负间距。 */
+.nm-wrap {
+  flex: 1 1 0%; min-width: 0; width: 100%; overflow: hidden;
+  display: flex; flex-direction: column; gap: 1px;
+}
+/* flex:1 1 0 而不是默认的「块级子项按内容宽」：
+   列方向 flex 容器里，子项默认 align-items:stretch 在**交叉轴**（水平）上拉伸，
+   但只要父级自身宽度由内容决定，这里就会按文字宽度算，导致名称右边缘
+   越过大小列（实测 gap=-255px）。显式给 0 基准 + 100% 宽度双保险。 */
+.nm-wrap .nm {
+  flex: 0 0 auto;
+  width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  line-height: 1.35;
+}
+.nm-wrap .meta {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 10px; color: var(--text-mute); line-height: 1.2;
+  overflow: hidden; min-width: 0;
+  width: 100%;
+}
+/* 时间不能被标签挤掉：flex-shrink:0 且先排在前面。
+   标签允许收缩 + 省略号，长 Agent 名只会把自己截短。 */
+.nm-wrap .meta .mt {
+  font-variant-numeric: tabular-nums; flex-shrink: 0;
+}
+.nm-wrap .meta .tag {
+  flex-shrink: 1; min-width: 0; max-width: 6.5em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 大小列：固定宽度 + 右对齐 + 等宽数字。
+   固定宽度是为了让「512 B / 2 KB / 3.0 MB」右边缘对齐，
+   而不是每行跟着字数左右浮动。单位用 em，跟着字号缩放。 */
+.col-size {
+  flex: 0 0 auto; width: 4.6em; text-align: right;
+  font-size: 10px; color: #5b6474;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden;
+}
 </style>

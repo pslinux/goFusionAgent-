@@ -137,11 +137,45 @@
              @keydown.esc="filter = ''"
              @focus="pathFocus = true" @blur="pathFocus = false" spellcheck="false" />
       <button v-if="filter" class="clear-btn" title="清除" @click="filter = ''">×</button>
+
+      <!-- 排序入口（v4.1.2）：显示当前排序列 + 方向，点开选字段。
+           放在搜索框同一行最右：排序与「怎么找文件」是同一类动作，
+           不该再占一层；也不进「⌄ 更多」——它是要频繁切换的。 -->
+      <button class="icon-btn sort-btn" :class="{ on: sortOpen }"
+              data-testid="tree-sort-btn"
+              :title="`排序：${sortLabel}${sort.dir === 'desc' ? ' 降序' : ' 升序'}（点击切换字段）`"
+              @click="sortOpen = !sortOpen">
+        <span class="sort-txt">{{ sortLabel }}</span><span class="sort-arrow">{{ sortArrow }}</span>
+      </button>
+
       <button class="icon-btn copy-btn" title="复制当前路径" data-testid="copy-path-btn"
               @click="copyPath">⧉</button>
       <button class="icon-btn" title="上级目录" data-testid="tree-up-btn" @click="goUp">⬆</button>
       <button class="icon-btn" :disabled="loading" title="刷新" data-testid="tree-reload-btn"
               @click="reload">{{ loading ? '…' : '↻' }}</button>
+    </div>
+
+    <!-- 排序下拉：字段 + 方向 + 「显示时间/大小」开关。
+         独立成块而不是塞进「⌄ 更多」：这里是「文件列表长什么样」的设置，
+         「更多」里是工作区/隐藏项这类环境设置，两者的心智模型不同。 -->
+    <div v-if="sortOpen" class="sort-menu" data-testid="tree-sort-menu" @click.stop>
+      <div class="sort-menu-head">按以下方式排序</div>
+      <button v-for="f in SORT_FIELDS" :key="f.key" class="sort-item"
+              :class="{ on: sort.key === f.key }"
+              :data-testid="'sort-' + f.key"
+              @click="setSort(f.key)">
+        <span class="sort-check">{{ sort.key === f.key ? '✓' : '' }}</span>
+        <span class="sort-name">{{ f.label }}</span>
+        <span v-if="sort.key === f.key" class="sort-dir">{{ sortArrow }}</span>
+      </button>
+      <div class="sort-sep"></div>
+      <button class="sort-item" data-testid="sort-toggle-meta" @click="toggleMeta">
+        <span class="sort-check">{{ showMeta ? '✓' : '' }}</span>
+        <span class="sort-name">显示时间与大小</span>
+      </button>
+      <div class="sort-note">
+        目录恒排在文件之前（与文件管理器一致）
+      </div>
     </div>
 
     <!-- ===== 面包屑（v4.1.0：视觉上已上提到顶栏，这里保留一个视觉隐藏的语义节点）=====
@@ -403,6 +437,10 @@ import {
 import { api } from '../api'
 import { fileApi } from '../api/file'
 import { toast, confirmBox } from '../ui/feedback'
+import {
+  SORT_FIELDS, sortEntries, normalizeSortKey,
+  fmtBytes as fmtBytesShared, fmtListTime, fmtFullTime, ctimeIsReal
+} from '../ui/fileSort'
 import FolderPicker from './FolderPicker.vue'
 import TreeBranch from './TreeBranch.vue'
 
@@ -411,6 +449,12 @@ const RECENT_KEY = 'fusionagent.recent.dirs'
 const GROUPS_KEY = 'fusionagent.sidebar.groups'
 const WS_KEY = 'fusionagent.workspaces.v1'
 const WS_ACTIVE_KEY = 'fusionagent.workspace.active'
+// 排序偏好要跨会话保留：用户按「修改时间」找文件是一种工作习惯，
+// 每次刷新都回到「名称」等于让他每次重设一次。
+const SORT_KEY = 'fusionagent.sidebar.sort'
+// 「显示元信息（时间/大小）」的开关。窄侧栏下两行会显得高，给一个显式开关，
+// 而不是靠 CSS 媒体查询猜——1200px 的屏也可能是宽屏分屏的一半。
+const META_KEY = 'fusionagent.sidebar.meta'
 
 // ---------- 工作区 ----------
 // 工作区 = 用户显式添加的项目根目录。切换工作区会把当前目录重置为其根，
@@ -626,6 +670,69 @@ const menu = ref({ show: false, x: 0, y: 0, path: '', kind: 'dir', file: null })
 const showGroup = reactive({ bound: true, recent: true, artifacts: false })
 const recentDirs = ref([])
 
+// ---------- 排序与列设置（v4.1.2） ----------
+// sort: { key, dir }；key 见 ui/fileSort.js 的 SORT_FIELDS。
+// 默认仍是「名称升序」——老用户不该被默认值改变打乱肌肉记忆。
+const sort = reactive(loadSort())
+const sortOpen = ref(false)
+// showMeta：行内第二行（时间 / Agent 标签）。默认开，与文件管理器的「详细信息」
+// 视图同档；窄侧栏里关掉就退回单行，行高更紧凑。
+const showMeta = ref(loadMetaPref())
+
+function loadSort() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SORT_KEY) || 'null')
+    if (raw && typeof raw === 'object') {
+      return { key: normalizeSortKey(raw.key), dir: raw.dir === 'desc' ? 'desc' : 'asc' }
+    }
+  } catch {}
+  return { key: 'name', dir: 'asc' }
+}
+function saveSort() {
+  try { localStorage.setItem(SORT_KEY, JSON.stringify({ key: sort.key, dir: sort.dir })) } catch {}
+}
+function loadMetaPref() {
+  try {
+    const v = localStorage.getItem(META_KEY)
+    return v === null ? true : v === '1'
+  } catch { return true }
+}
+function saveMetaPref() {
+  try { localStorage.setItem(META_KEY, showMeta.value ? '1' : '0') } catch {}
+}
+
+// 当前排序列的中文名（工具栏按钮上的文字）
+const sortLabel = computed(() => {
+  const f = SORT_FIELDS.find(x => x.key === sort.key)
+  return f ? f.label : '文件名'
+})
+const sortArrow = computed(() => (sort.dir === 'desc' ? '↓' : '↑'))
+
+// 点同一列 → 翻转方向；点另一列 → 切过去并用「升序」。
+// 为什么切换列不用降序：文件管理器（资源管理器/Finder）都是这样，
+// 用户第一次点「大小」想看小的有哪些，不是最大的那个。
+function setSort(key) {
+  if (sort.key === key) {
+    sort.dir = sort.dir === 'asc' ? 'desc' : 'asc'
+  } else {
+    sort.key = normalizeSortKey(key)
+    sort.dir = 'asc'
+  }
+  saveSort()
+  sortOpen.value = false
+}
+function toggleMeta() {
+  showMeta.value = !showMeta.value
+  saveMetaPref()
+}
+
+// sortedItems：给 TreeBranch 用的已排序列表。
+// 逐目录缓存结果会让「改排序后整棵树不刷新」成为常见坑，
+// 这里用 computed 依赖 sort 与 treeMap，改排序自动全树重排。
+function sortedItems(dir) {
+  return sortEntries(treeMap[dir] || [], sort)
+}
+
 // 最近访问：排除当前目录（它已作为树根展示），避免视觉重复
 const recentVisible = computed(() =>
   recentDirs.value.filter(d => d && d !== state.currentDir)
@@ -673,10 +780,7 @@ function fileIcon(f) {
   return FILE_ICON[f.kind] || '📄'
 }
 function fmtBytes(n) {
-  n = Number(n || 0)
-  if (n < 1024) return n + ' B'
-  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB'
-  return (n / 1024 / 1024).toFixed(1) + ' MB'
+  return fmtBytesShared(n)
 }
 
 // pickFile 选中文件 → 右侧预览。不改变 currentDir：
@@ -868,12 +972,19 @@ const matches = computed(() => {
   if (rootName && rootName.toLowerCase().includes(kw)) {
     out.unshift({ name: rootName, path: treeRootPath.value, isDir: true, rel: rootName, agentId: '' })
   }
-  // 排序：目录在前，再按命中位置（越短越相关）
+  // 排序：目录在前，再按**当前排序列**。
+  // 早期这里固定「按 rel 长度」（越短越相关），但用户切到「修改时间」后
+  // 搜索命中仍按长度排，看起来像排序开关对搜索无效。现在跟随主排序。
+  // 例外：按名称时保留「短 rel 更相关」的直觉——搜索是靠名字找的，
+  // 命中在浅层/名字更短的那个通常就是用户要的。
+  const sortKey = sort.key
   out.sort((a, b) => {
     if (!!a.isDir !== !!b.isDir) return a.isDir ? -1 : 1
-    return String(a.rel).length - String(b.rel).length
+    if (sortKey === 'name') return String(a.rel).length - String(b.rel).length
+    return 0
   })
-  return out.slice(0, 200)
+  const ordered = sortKey === 'name' ? out : sortEntries(out, sort)
+  return ordered.slice(0, 200)
 })
 
 // ---------- 树形数据（v3.6.0） ----------
@@ -927,7 +1038,13 @@ const rootNode = computed(() => {
 // 去读内部的 `Symbol(_vei)`，直接抛 `TypeError` 并**打断整个侧栏渲染**（实测踩到）。
 // 要看运行时状态请用 Playwright 的 `page.on('pageerror')` 或 Vue devtools 的组件树。
 
-function items(dir) { return treeMap[dir] || [] }
+// items(dir) 返回**当前排序后**的子项。
+//
+// 为什么排序放在这里而不是在 loadDir 里排一次：
+//   loadDir 只在加载时跑，用户改排序不会重新请求（也不该重新请求）。
+//   放在 getter 里，排序一变所有已展开层自动重排，且 keyboard 导航
+//   （flatRows 依赖 items）与显示顺序天然一致——否则方向键会按旧顺序跳。
+function items(dir) { return sortedItems(dir) }
 // loaded 判断「这个目录已经成功请求过一次」。
 //
 // 为什么不能用「treeMap[dir] 是否为空数组」：空目录也是合法结果，
@@ -964,11 +1081,10 @@ async function loadDir(dir, force = false) {
   delete dirError[dir]
   try {
     const res = await api.tree(dir, state.showAll)
-    // 后端 /api/tree 已返回 isDir 标记；目录在前、文件在后（与文件管理器一致）
-    const list = (res.items || []).slice().sort((a, b) => {
-      if (!!a.isDir !== !!b.isDir) return a.isDir ? -1 : 1
-      return a.name.toLowerCase().localeCompare(b.name.toLowerCase())
-    })
+    // 后端已按「目录在前、名称升序」返回；这里**不再排一次**。
+    // 显示顺序统一由 ui/fileSort.sortEntries 决定（用户可切字段/方向），
+    // 在加载时再排一遍只会让「改排序没生效」这种 bug 更难查。
+    const list = (res.items || []).slice()
     // 目录补上绑定信息（用于显示 agent 标签与图标）
     for (const it of list) {
       if (!it.isDir) continue
@@ -1098,7 +1214,13 @@ const treeCtx = {
   onMenu: (e, path) => openMenu(e, path),
   onFileMenu: (e, f) => openFileMenu(e, f),
   fileIcon,
-  fmtBytes
+  // 格式化函数与「显示元信息」开关挂在 ctx 上，TreeBranch 才能拿到。
+  // （递归组件不经过 props 链传这些，用 ctx 共享是最省改动的方式。）
+  fmtBytes: fmtBytesShared,
+  fmtListTime,
+  fmtFullTime,
+  ctimeIsReal,
+  showMeta
 }
 
 // 兼容旧的函数名（键盘导航与搜索仍在用）
@@ -1867,6 +1989,51 @@ watch(showGroup, (v) => {
 /* ---------- 树 ---------- */
 .tree { flex: 1; padding: 0 4px 8px; outline: none; min-height: 0; }
 
+/* ---------- 排序按钮与下拉（v4.1.2） ---------- */
+.sort-btn {
+  width: auto; min-width: 30px; padding: 0 6px; gap: 2px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px;
+}
+.sort-btn .sort-txt {
+  max-width: 3.4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sort-btn .sort-arrow { font-size: 9px; opacity: .8; }
+.sort-btn.on { color: var(--accent); border-color: rgba(79,140,255,.5); }
+.sort-menu {
+  /* 锚在工具行下方。不能用固定 top：工具行上面还有「工作区」块，
+     高度随工作区条数变化（1 条 vs 5 条差 4 行），
+     写死 top 会让菜单在条数多时盖住工具行、在条数少时下方空一截。 */
+  position: absolute; z-index: 40; top: auto; left: 8px; right: 8px;
+  background: #12161d; border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.5); padding: 5px;
+}
+/* 工具行是定位锚点：菜单紧贴它下沿 */
+.tool-row.search-row { position: relative; }
+.sort-menu { top: 100%; }
+.sort-menu-head {
+  font-size: 10px; color: var(--text-mute);
+  padding: 4px 6px 5px; letter-spacing: .3px;
+}
+.sort-item {
+  display: flex; align-items: center; gap: 6px; width: 100%;
+  background: none; border: 0; color: var(--text-dim);
+  font-size: 12px; padding: 6px; border-radius: 5px;
+  cursor: pointer; text-align: left;
+}
+.sort-item:hover { background: rgba(255,255,255,.06); color: var(--text); }
+.sort-item.on { color: var(--accent); background: rgba(79,140,255,.12); }
+.sort-check { width: 12px; flex-shrink: 0; font-size: 11px; }
+.sort-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sort-dir { font-size: 10px; opacity: .85; flex-shrink: 0; }
+.sort-sep { height: 1px; background: var(--border); margin: 4px 2px; }
+.sort-note {
+  font-size: 9.5px; color: var(--text-mute);
+  padding: 4px 6px 2px; line-height: 1.5;
+}
+/* 侧栏是 position:relative 的容器，下拉才能相对它定位 */
+.sidebar { position: relative; }
+
 /* ---------- 生成物抽屉（v4.1.0）：默认收起，展开才占约 30% ---------- */
 .art-drawer {
   flex-shrink: 0; border-top: 1px solid var(--border);
@@ -1934,7 +2101,7 @@ watch(showGroup, (v) => {
 .mini-btn:hover { color: var(--red); background: rgba(248,81,73,.12); }
 
 .tree-item {
-  display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 5px;
+  display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 5px;
   cursor: pointer; font-size: 12.5px; position: relative;
 }
 .tree-item:hover { background: rgba(255,255,255,.05); }
@@ -1957,7 +2124,31 @@ watch(showGroup, (v) => {
 .up-row .ico { font-size: 11px; }
 .up-row .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .up-row .up-name { opacity: .75; font-size: 11.5px; }
-.tree-item .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 名称容器：
+   ⚠ 行布局（.tree-item 的 display:flex / gap / padding）与 .nm-wrap / .col-size
+   的真实定义在 **TreeBranch.vue**，不在这里。
+   原因：<style scoped> 不跨组件生效——TreeBranch 渲染出的行带的是它自己的
+   data-v 哈希，匹配不到本文件的规则。这里保留的只是**本组件内**直接渲染的元素
+   （搜索结果、生成物抽屉）所用到的样式。 */
+.tree-item .nm-wrap {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.tree-item .nm-wrap .nm {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  line-height: 1.35;
+}
+.tree-item .nm-wrap .meta {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 10px; color: var(--text-mute); line-height: 1.2;
+  overflow: hidden; min-width: 0;
+}
+.tree-item .nm-wrap .meta .mt {
+  font-variant-numeric: tabular-nums; flex-shrink: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 兼容：搜索结果与生成物抽屉里仍然是单行 .nm（没有 .nm-wrap 包裹） */
+.tree-item > .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-item .tag {
   font-size: 9px; background: rgba(79,140,255,.16); color: var(--accent);
   padding: 1px 5px; border-radius: 4px; max-width: 82px; overflow: hidden; text-overflow: ellipsis;
@@ -1983,10 +2174,22 @@ watch(showGroup, (v) => {
 .art-item .art-tool.write_file { color: var(--green); border-color: rgba(63,185,80,.45); }
 .art-item .art-tool.scan { color: var(--text-mute); }
 .art-err { color: var(--red); cursor: pointer; }
+/* 旧类名保留（生成物抽屉仍在用），但列宽改为右对齐 + 等宽数字：
+   这是「数字能扫读」与「数字在跳」的差别。 */
 .file-item .file-size {
   font-size: 9.5px; color: #5b6474; flex-shrink: 0; margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
+/* 大小列（v4.1.2）：固定宽度 + 右对齐，让整列右边缘对齐。
+   4.6em 刚好容下 "999.9 MB"；超出用省略号（不会发生，但别让它撑开布局）。 */
+.tree-item .col-size {
+  flex: 0 0 auto; width: 4.6em; text-align: right;
+  font-size: 10px; color: #5b6474;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 选中行的大小列跟着高亮，否则选中后右列仍是灰色，看着像没选中 */
+.tree-item.selected .col-size { color: inherit; opacity: .85; }
 .chev-btn {
   /* 与 TreeBranch.vue 的 .tb-chev 同一套尺寸（14×14 + 1px 右距）。
      为什么改盒子而不是改字号：字符箭头（▸/▾）的字重与 advance width 都随字体变，

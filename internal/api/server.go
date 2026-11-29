@@ -154,8 +154,16 @@ type DirItem struct {
 	// 少了 ext，记忆键就退化成无扩展名的那一个 —— 表现为「换程序后回到同类文件又变回默认」。
 	Size  int64  `json:"size,omitempty"`
 	MTime string `json:"mtime,omitempty"`
+	// CTime 是创建时间。与 mtime 分开给：Windows/macOS 上两者经常差很远
+	// （复制来的文件创建时间新、内容很旧），文件管理器的「详细信息」里也是两列。
+	// 某些平台没有真创建时间，此时等于 mtime（见 ctime_*.go）。
+	CTime string `json:"ctime,omitempty"`
 	Ext   string `json:"ext,omitempty"`
 	Kind  string `json:"kind,omitempty"`
+	// DirMTime 只用于目录：给「按修改时间排序」提供依据。
+	// 为什么目录也带时间：文件管理器里目录确实有时间列，
+	// 且「先按目录后按文件」的默认排序下，用户仍想按时间翻最近的改动。
+	DirMTime string `json:"dirMtime,omitempty"`
 }
 
 // Routes 注册所有路由
@@ -318,12 +326,20 @@ func (s *Server) handleTree(w http.ResponseWriter, r *http.Request) {
 				it.Model = n.Model
 				it.Provider = n.Provider
 			}
+			// 目录也带修改时间：文件管理器的「修改时间」列对目录同样适用，
+			// 且「按时间排序」在不展开子项时也要有依据。
+			// 目录不取大小（递归统计会在深树上卡住接口），前端对目录显示 "—"。
+			if info, err := e.Info(); err == nil {
+				it.DirMTime = info.ModTime().Format(time.RFC3339)
+				it.CTime = createdTime(info).Format(time.RFC3339)
+			}
 		} else {
 			// 文件补齐大小 / 时间 / 扩展名 / 类别：
 			// 树里要显示大小，右侧要按扩展名记住打开方式（缺 ext 就记错键）。
 			if info, err := e.Info(); err == nil {
 				it.Size = info.Size()
 				it.MTime = info.ModTime().Format(time.RFC3339)
+				it.CTime = createdTime(info).Format(time.RFC3339)
 			}
 			it.Ext = strings.ToLower(filepath.Ext(name))
 			it.Kind = filereader.KindFor(name)

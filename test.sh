@@ -86,6 +86,9 @@ else
   node e2e/tree-suite.mjs || fail=1
   # 完全树形目录（v3.6.0）：自建 4 层临时树，验证任意深度与文件同层
   node e2e/tree-v36.mjs || fail=1
+  # 列布局与排序（v4.1.2）：量真实间距而不是看截图——scoped CSS 失效时
+  # 单行截图看起来正常，量出来才会露馅（实测 gap 为负）。
+  node e2e/tree-columns.mjs || fail=1
   node e2e/workspace-suite.mjs || fail=1
   node e2e/folder-picker-suite.mjs || fail=1
   node e2e/mkdir-api.mjs || fail=1
