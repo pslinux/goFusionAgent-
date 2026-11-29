@@ -79,6 +79,26 @@
                     @click="openExternal()">{{ opening ? '打开中…' : '外部打开' }}</button>
           </div>
           <span class="spacer"></span>
+
+          <!-- 字号（v4.1.4）：－ 值 ＋ 三件套，比下拉/滑块更快——
+               读文档时高频动作是「小一点/大一点」，不需要精确到某个数字。
+               双击中间的数字回到默认 12.5，避免用户忘了自己调过。 -->
+          <div v-if="canZoom" class="zoom" data-testid="pv-zoom">
+            <button class="zoom-btn" :disabled="fontSize <= FS_MIN"
+                    title="缩小字号（Ctrl+滚轮也行）" data-testid="pv-zoom-out"
+                    @click="bumpFont(-FS_STEP)"><Icon name="minus" :size="12" /></button>
+            <button class="zoom-val" :title="`当前 ${fontSize}px，点击恢复默认 ${FS_DEFAULT}px`"
+                    data-testid="pv-zoom-val" @click="resetFontSize">{{ fontSize }}</button>
+            <button class="zoom-btn" :disabled="fontSize >= FS_MAX"
+                    title="放大字号（Ctrl+滚轮也行）" data-testid="pv-zoom-in"
+                    @click="bumpFont(FS_STEP)"><Icon name="plus" :size="12" /></button>
+            <button class="zoom-btn zoom-fit" :class="{ on: fitWidth }"
+                    :title="fitWidth ? '当前：适应宽度（自动缩字号）；点此改为固定字号' : '当前：固定字号；点此适应宽度'"
+                    data-testid="pv-fit" @click="toggleFit">
+              <Icon name="columns" :size="12" />
+            </button>
+          </div>
+
           <div class="more-wrap">
             <button class="btn ghost sm" title="更多操作（打开方式 / 显示 / 另存为）"
                     data-testid="pv-more" @click="moreOpen = !moreOpen"><Icon name="more" :size="14" /></button>
@@ -96,7 +116,7 @@
         </div>
 
         <!-- 内容 -->
-        <div class="pv-body scroll">
+        <div class="pv-body scroll" :style="bodyStyle" @wheel="onBodyWheel">
           <!-- 浏览文件夹：优先级**高于**文件预览。
                用户点了树里的目录，就是想看这层内容；此时哪怕还残留着上个文件的选中态，
                也应该显示目录列表 —— 否则「点文件夹没反应」（实测反馈）。
@@ -374,6 +394,57 @@ function resetWidth() {
   saveWidth()
 }
 
+// ---------- 字号（v4.1.4） ----------
+// 与 fitWidth 的联动是本功能的关键：
+//   fitWidth 开 → font-size 由「最长行 ÷ 可用宽度」算出（会自动变很小），
+//   此时手动字号被完全覆盖。用户按 ＋/－ 若不同步关掉 fitWidth，
+//   表现就是「点了没反应」——这是实现时真踩到的问题。
+const FS_KEY = 'fusionagent.filepreview.fontSize'
+const FS_MIN = 10
+const FS_MAX = 24
+const FS_DEFAULT = 12.5
+const FS_STEP = 1
+
+function readFontSize() {
+  try {
+    const n = Number(localStorage.getItem(FS_KEY))
+    if (Number.isFinite(n) && n >= FS_MIN && n <= FS_MAX) return n
+  } catch (e) { /* 隐私模式 */ }
+  return FS_DEFAULT
+}
+const fontSize = ref(readFontSize())
+
+function setFontSize(n) {
+  // 0.5px 步进：12.5 是默认值，整数步进会让默认值无法表示回原样
+  const v = Math.round(Math.min(FS_MAX, Math.max(FS_MIN, n)) * 2) / 2
+  fontSize.value = v
+  try { localStorage.setItem(FS_KEY, String(v)) } catch (e) { /* ignore */ }
+  if (fitWidth.value) setFit(false)
+}
+function bumpFont(delta) { setFontSize(fontSize.value + delta) }
+function resetFontSize() { setFontSize(FS_DEFAULT) }
+
+// 哪些类型支持缩放：图片没有字号；二进制/未知类型走「说明型结果」，也没有字号。
+const canZoom = computed(() => {
+  const k = result.value?.kind
+  return k === 'markdown' || k === 'text' || k === 'code' ||
+    k === 'csv' || k === 'sheet' || k === 'doc' || k === 'legacy'
+})
+
+// bodyStyle 同时承载语义：--pv-fs 给 CSS 用，内联 font-size 给 fitStyle 覆盖用
+const bodyStyle = computed(() => ({ '--pv-fs': fontSize.value + 'px' }))
+
+// Ctrl+滚轮缩放：阅读文档时最自然的手势（浏览器、编辑器、PDF 阅读器都这样）。
+// 为什么必须 preventDefault：不拦的话浏览器会整页缩放，用户看到的是
+// 「界面全变大了」而不是「文档字号变大了」，完全不是他要的效果。
+// 为什么绑定在 .pv-body 上而不是 window：只有鼠标在正文区时才该缩放，
+// 在终端/目录树上按 Ctrl+滚轮不应该改走预览字号。
+function onBodyWheel(e) {
+  if (!e.ctrlKey || !canZoom.value) return
+  e.preventDefault()
+  bumpFont(e.deltaY < 0 ? FS_STEP : -FS_STEP)
+}
+
 // ---------- 目录树高度 ----------
 //
 // 为什么要可调：树默认只占 42%，一个真实项目的根目录动辄几十项，
@@ -433,6 +504,12 @@ function setView(v) {
 function readFit() {
   try { return localStorage.getItem(FIT_KEY) !== '0' } catch (e) { return true }
 }
+// setFit：切换「适应宽度」。关闭时清掉内联 font-size，让 --pv-fs 生效。
+function setFit(on) {
+  fitWidth.value = !!on
+  try { localStorage.setItem(FIT_KEY, on ? '1' : '0') } catch (e) { /* ignore */ }
+}
+function toggleFit() { setFit(!fitWidth.value) }
 
 const canToggleSource = computed(() => result.value?.kind === 'markdown')
 const hasTable = computed(() => result.value?.kind === 'csv' || result.value?.kind === 'sheet')
@@ -456,7 +533,12 @@ const fitStyle = computed(() => {
   const cols = longestCols.value
   if (!cols) return {}
   const avail = Math.max(120, previewWidth.value - 34)
-  const size = Math.min(12, Math.max(7, avail / (cols * 0.6)))
+  // 「适应宽度」= 自动缩到一个不横向滚动的字号。
+  // 它与手动字号的关系：fit 只管**上限**——算出比用户设定还大的字号时，
+  // 仍用用户的设定值，避免「调大字号后 fit 把它按回 12px」。
+  // 下限 7px 是历史行为（极长的单行日志不至于完全看不清）。
+  const auto = Math.min(12, Math.max(7, avail / (cols * 0.6)))
+  const size = Math.min(auto, fontSize.value)
   return { fontSize: size.toFixed(2) + 'px' }
 })
 function wideChar(ch) {
@@ -1068,6 +1150,45 @@ defineExpose({ reload, refreshAll })
 
 /* 操作条：打开方式下拉 + 打开 + 更多 */
 .pv-ops { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+/* ---------- 字号控件（v4.1.4） ----------
+   － 值 ＋ 合成一个整体（共用边框），视觉上是一件事，不是三个按钮。
+   数值区固定宽度 + tabular-nums：调字号时数字不能左右跳，
+   否则每按一次眼睛都要重新找位置。 */
+.zoom {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+  background: #0e1116;
+}
+.zoom-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0;
+  background: none; border: 0; color: var(--text-dim); cursor: pointer;
+}
+.zoom-btn:hover:not(:disabled) { background: rgba(255,255,255,.07); color: var(--text); }
+.zoom-btn:disabled { opacity: .35; cursor: default; }
+.zoom-val {
+  min-width: 30px; height: 24px; padding: 0 2px;
+  background: none; border: 0; border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+  color: var(--text); font-size: 11px; cursor: pointer;
+  font-variant-numeric: tabular-nums; text-align: center;
+}
+.zoom-val:hover { background: rgba(255,255,255,.07); }
+.zoom-fit { width: 22px; border-left: 1px solid var(--border); }
+.zoom-fit.on { color: var(--accent); background: rgba(79,140,255,.14); }
+
+/* 窄容器防御：面板宽度上限受 MIN_W 保护（约 460px），
+   但用户在浮窗里可以把它拉得更窄，或系统缩放 200% 时等效宽度减半。
+   此时优先保住「字号控件」与「更多」——它们是当前操作；
+   打开方式下拉可以收缩（它有 title，内容不全也能用）。 */
+.ow-wrap { min-width: 0; flex: 0 1 auto; }
+.ow-wrap .ow-sel { min-width: 0; max-width: 100%; }
+.zoom { flex-shrink: 0; }
+.more-wrap { flex-shrink: 0; }
+@media (max-width: 480px) {
+  /* 极窄时把「渲染/源码」分段按钮也压掉文字，只留可点区域 */
+  .pv-ops .seg { flex-shrink: 0; }
+  .zoom-val { min-width: 26px; }
+}
 .pv-ops .spacer { flex: 1; }
 .ow-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; margin-left: 4px; }
 .seg { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
@@ -1091,6 +1212,12 @@ defineExpose({ reload, refreshAll })
 }
 
 .pv-body { flex: 1; overflow: auto; padding: 8px 10px; min-height: 0; }
+/* 字号基准：正文的字号都由 --pv-fs 派生（见下方 .pv-md / .pv-txt / .pv-doc）。
+   为什么用 CSS 变量而不是给每个类算内联 style：
+     · 标题有 4~5 个层级，逐个算 px 会在「调字号」时漏掉某一层（实测漏过 h4）；
+     · 用 em 派生，改一个变量整块内容等比缩放，标题层级关系天然保持。
+   变量挂在 .pv-body 上：工具条（.pv-ops）不该跟着变大，它属于控件层。 */
+.pv-body { --pv-fs: 12.5px; }
 .pv-empty { font-size: 12px; color: var(--text-mute); line-height: 1.9; padding: 10px 2px; }
 .pv-empty.bad { color: var(--red); }
 .pv-empty .big { font-size: 13px; color: var(--text); margin-bottom: 6px; }
@@ -1101,6 +1228,7 @@ defineExpose({ reload, refreshAll })
 
 /* 终端/日志/代码：一行就是一屏宽，超出横向滚（与真实终端一致） */
 .pv-txt {
+  font-size: var(--pv-fs);
   margin: 0;
   /* 首选包含 CJK 等宽的字体（Sarasa = 中英文严格 2:1），
    * 否则中文宽度不是英文的整数倍，中文表格/边框会整体错位。 */
@@ -1117,10 +1245,10 @@ defineExpose({ reload, refreshAll })
   font-variant-east-asian: full-width;
   text-rendering: optimizeSpeed;
 }
-.pv-md { font-size: 12.5px; line-height: 1.75; }
-.pv-md :deep(h2) { font-size: 16px; margin: 12px 0 6px; }
-.pv-md :deep(h3) { font-size: 14px; margin: 10px 0 5px; }
-.pv-md :deep(h4) { font-size: 13px; margin: 9px 0 4px; }
+.pv-md { font-size: var(--pv-fs); line-height: 1.75; }
+.pv-md :deep(h2) { font-size: 1.28em; margin: 12px 0 6px; }
+.pv-md :deep(h3) { font-size: 1.12em; margin: 10px 0 5px; }
+.pv-md :deep(h4) { font-size: 1.04em; margin: 9px 0 4px; }
 .pv-md :deep(p) { margin: 6px 0; }
 .pv-md :deep(ul), .pv-md :deep(ol) { margin: 6px 0 6px 20px; }
 .pv-md :deep(li) { margin: 3px 0; }
@@ -1128,12 +1256,12 @@ defineExpose({ reload, refreshAll })
   background: #0b0d11; border: 1px solid var(--border); border-radius: 6px;
   padding: 8px 10px; overflow-x: auto; margin: 8px 0;
 }
-.pv-md :deep(pre.md-code code) { background: none; border: none; padding: 0; font-size: 11.5px; }
+.pv-md :deep(pre.md-code code) { background: none; border: none; padding: 0; font-size: 0.92em; }
 .pv-md :deep(blockquote) {
   border-left: 3px solid var(--border-strong); padding: 2px 0 2px 10px;
   color: var(--text-dim); margin: 8px 0;
 }
-.pv-md :deep(table.md-table) { border-collapse: collapse; margin: 8px 0; font-size: 11.5px; }
+.pv-md :deep(table.md-table) { border-collapse: collapse; margin: 8px 0; font-size: 0.92em; }
 .pv-md :deep(table.md-table th), .pv-md :deep(table.md-table td) {
   border: 1px solid var(--border); padding: 4px 8px;
 }
@@ -1147,7 +1275,7 @@ defineExpose({ reload, refreshAll })
 
 /* 表格：首行冻结 + 单元格不换行（换行会让「一行数据」变成多行，难以对齐阅读） */
 .tbl-wrap { overflow: auto; border: 1px solid var(--border); border-radius: 6px; max-height: 100%; }
-.pv-table { border-collapse: separate; border-spacing: 0; font-size: 11.5px; width: max-content; min-width: 100%; }
+.pv-table { border-collapse: separate; border-spacing: 0; font-size: 0.92em; width: max-content; min-width: 100%; }
 .pv-table th {
   position: sticky; top: 0; z-index: 1;
   background: #1a1f28; color: var(--text-dim); font-weight: 500;
@@ -1171,11 +1299,11 @@ defineExpose({ reload, refreshAll })
 .tab-btn.on { color: var(--accent); border-color: rgba(79,140,255,.55); background: rgba(79,140,255,.12); }
 
 /* docx */
-.pv-doc { font-size: 12.5px; line-height: 1.8; }
-.pv-doc :deep(h2) { font-size: 16px; margin: 12px 0 6px; }
-.pv-doc :deep(h3) { font-size: 14px; margin: 10px 0 5px; }
-.pv-doc :deep(h4) { font-size: 13px; margin: 9px 0 4px; }
-.pv-doc :deep(h5) { font-size: 12.5px; margin: 8px 0 4px; color: var(--text-dim); }
+.pv-doc { font-size: var(--pv-fs); line-height: 1.8; }
+.pv-doc :deep(h2) { font-size: 1.28em; margin: 12px 0 6px; }
+.pv-doc :deep(h3) { font-size: 1.12em; margin: 10px 0 5px; }
+.pv-doc :deep(h4) { font-size: 1.04em; margin: 9px 0 4px; }
+.pv-doc :deep(h5) { font-size: 1em; margin: 8px 0 4px; color: var(--text-dim); }
 .pv-doc p { margin: 6px 0; white-space: pre-wrap; }
 .pv-doc .tbl-wrap { margin: 8px 0; }
 
