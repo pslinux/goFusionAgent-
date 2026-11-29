@@ -36,3 +36,7 @@
 # E2E 运行截图
 /web/e2e/shots/
 /web/*.png
+
+# 面板「会话保持/提示词规则」注入产物（自动重生成）
+/AGENTS.md
+/GEMINI.md
