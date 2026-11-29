@@ -1,12 +1,19 @@
-﻿# 统一换行：文本按 LF 入库，Windows 检出仍为 LF（脚本与文档一致）
+# 统一换行：文本按 LF 入库。
+# 为什么不统一成 CRLF：脚本（.sh / .bat 的 echo 断言）与文档按字面比较换行，
+# 混用会让「同一份内容在两个入口下校验结果不同」。
 * text=auto eol=lf
+# Windows 原生脚本仍用 CRLF：cmd.exe 对纯 LF 的 .bat 在少数情况下会漏掉行尾
 *.bat text eol=crlf
+*.cmd text eol=crlf
 *.ps1 text eol=crlf
+# 二进制：不参与换行转换，也不做 diff
 *.png binary
 *.jpg binary
+*.jpeg binary
 *.ico binary
 *.zip binary
 *.gz binary
+*.tgz binary
 *.db binary
+*.exe binary
 *.drawio text eol=lf
-
