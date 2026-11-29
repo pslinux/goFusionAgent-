@@ -1,0 +1,1498 @@
+# 部署文档 · 融合Agent
+
+> **TASK-ID**：TASK-001 ｜ **DOC-ID**：DOC-003 ｜ **版本**：VER-4.1.1 ｜ **内容指纹**：FP-39d481
+> **状态**：生效 ｜ **关键词**：TAG-部署、TAG-发布、TAG-认证、TAG-SQLite、TAG-Agent内核、TAG-命令行对齐、TAG-会话保持、TAG-技能导入、TAG-文件预览、TAG-生成物、TAG-打开方式、TAG-全部同意、TAG-需求核对、TAG-树形目录、TAG-文件夹预览、TAG-步骤清单、TAG-工作流编排 ｜ **日期**：2026-11-28
+> **变更说明**：**v4.1.1 三包已重出（2026-11-28）**：`dist/release/` 现为 **4.1.1**，含 v4.1.0 界面重构与
+> v4.1.1 性能修复；SHA256 逐条复算 OK、tar 权限位正确、Windows/WSL 双端真跑、
+> 包内能力 `verify-package.mjs` **23/23**，详表见 §0.1d。
+> **变更说明**：**v4.1.1 性能修复（不影响部署形态）**：`/api/agents/versions` 改为并发 + 15s 缓存
+> （首次 15~32s → 6.1s、命中 0.01s、`?fresh=1` 强制刷新）；smoke 超时降级 `skip`；
+> 「按需升级」只在 `version` 项失败时执行。（三包已于 2026-11-28 按 4.1.1 重出，见 §0.1d。）
+> **变更说明**：**v4.1.0 界面信息架构重构（部署无变化）**：无新增配置项、无迁移脚本，
+> 旧配置文件可直接沿用；设置中心 5 分类都是既有页面的复用，`/api/*` 路径未变。
+> **变更说明**：**v4.0.0 重出三包（2026-11-27）**：三平台交叉编译 + SHA256 + tar 权限位 +
+> Windows/WSL 双端真跑 + 包内能力验收（`scripts/verify-package.mjs` 16/16）全部通过，详表见 §0.1c。
+> **顺带修掉一处真缺陷**：包内脱敏配置样例的 `version` 还写着 **6**（v3.6.x 时代），而
+> `config.CurrentVersion` 已是 **9** —— 程序能启动（Normalize 会抬版本），但**每次启动都重跑
+> v8/v9 迁移**，把用户关掉的 keepAlive / inspector 又强制打开。`release.ps1`、`release.sh`、
+> 本文配置表三处一起改成 9，并把该数字纳入 `doc-numbers.mjs` 机器核对（已做注入 v6 的反向验证）。
+> 旧包留档在 `dist/archive/v3.6.1/`。
+> **变更说明**：**v4.0.0 对齐 Antigravity CLI 1.5.16**：面板版本 `3.6.1` → **`4.0.0`**（`/api/version` 同步）；
+> 一键测试新增 `e2e/v4-steps.mjs`（第 5 步内，排在 `goal-audit` 之后），E2E 套件 43 → **44**；
+> 无需改动配置结构（新设置项 `compactAt` / `showThinking` 都可缺省，缺省即旧行为）。
+> 新增技能目录 `~/.agents/skills` 会被自动发现，**不需要**在部署步骤里创建它。
+> **变更说明**：**v3.6.1 打包链路修复（同日补）**：`release.ps1` 加 UTF-8 BOM（PowerShell 5.1 按 GBK 解析中文注释直接语法报错）；
+> `tar.gz` 改用 `scripts/pack-tarball.mjs`（Windows bsdtar 不写 Unix 权限位 → Linux 上二进制不可执行）；
+> `start.bat` 改纯 ASCII；`release.sh` 转 LF 并把配置样例对齐 3.6.x（`auth.enabled=true` / `version 6`）。新增 §0.1a。
+> **变更说明**：**2026-11-24 复检**：§0.1a 补第 4 行 —— 交付前清单里的 `docfp.ps1 -Check docs/*.md` 自身跑不通（`-File` 不展开通配符 + 脚本无 BOM），已修脚本并做反向验证。
+> **变更说明**：**v3.6.1 一键测试新增第 0f 步 `check-vue-template-refs.mjs`**，
+> 分项补 `preview-tree-v361.mjs`（23 项）；E2E 42 → **43** 套件。
+> **变更说明**：**v3.6.0 分项测试补 `tree-v36.mjs`（21 项，排 `tree-suite.mjs` 之后）**，
+> 一键测试 E2E 实际执行套件由 41 → **42**（旧口径 52/53 是目录文件数，含探针与辅助脚本，已纠正）；
+> 说明「为什么不能只靠 tree-suite」：
+> 它跑在本项目上，目录恰好不够深时「深层代码缺失」也不会失败。
+> **变更说明**：**v3.5.0 新增 §5.17「交付前的文档核对」**（原编号 5.15 与「巡检配置」重号，2026-11-24 复检时改为 5.17）。
+> 内容：`audit-requirements` 的用法与四个检查项、
+> 一键测试步骤顺序、`reset-password` 的自救流程与验证方式）；后端 479 / 前端 86 / E2E 52 套件。
+> **v3.4.0 新增 §6.5h「全部同意」**（会话级放行、与全局权限策略的区别、
+> `deny`/计划模式边界、排错四条）；后端 465 / 前端 86 / E2E 52 套件。
+> **v3.3.0 新增 §6.5g「打开方式与所在目录文件树」**（候选探测来源、白名单边界、
+> 四平台/三形态的启动命令、`/api/file/{open-with,tree,reveal,download}` 接口、排错五条）；
+> 后端 449 / 前端 86 / E2E 51 套件。
+> **v3.2.0 新增 §6.5f「Agent 生成的文件」**（台账位置、`/api/artifacts` 三个接口、
+> 扫描参数与上限、排错三条）；后端 436 / 前端 86 / E2E 50 套件。
+> **v3.1.0 新增 §5.14「默认 Agent 权限」**（`permissions` 配置、
+> 三条生效路径、各 CLI 参数映射实测表、不覆盖用户显式选择的规则）；原巡检/自检小节顺延为 §5.15/§5.16。
+> **v3.0.0 重写 §5.13 / §6.5e「文件预览」**：右侧面板改为浏览左侧选中的文件
+> （md/txt/代码/csv/xlsx/docx/图片），新增 `filePreview` 配置（`restrictToBindings` / `maxTextBytes`）
+> 与「为什么能看清 office 内容」的实现说明；后端 398 / 前端 77 / E2E 48 套件。
+> v2.8.0 新增 §5.13「终端预览与外部打开」、§5.14「巡检配置」（12 项确定性检查与排错）、
+> v2.9.0 新增 §5.15「核验与自检脚本」与 §12.x 排错增补（超时/大目录/配置回滚）。
+> §6.5e「右侧预览」操作；测试数字 后端 321 / 前端 59 / E2E 31 套件 1043。
+> v2.9.1 §6.5e 追加「预览为什么能看清终端画面」（按真实 cols/rows 回放）+ §12 排错补两条
+> （预览比终端少内容 / 预览仍错位）；测试数字 后端 369 / 前端 75 / E2E 37 套件。
+> v2.7.1 新增 §5.11「提示词规则」与 §5.12「技能导入」、§6.5c/d；§6.1 补终端全屏操作。
+> v2.7.0 新增 §5.10「会话保持注入」（文件布局、环境变量清单、开关与迁移、关闭语义、排错）。
+> v2.6.1 校正 §3.2 分项测试命令的数字（后端 271 / 前端 55 / UI 56 / API 47）。
+> v2.6.0 新增 §5.9 命令行与 agy 1.5.10 对齐（6 个新 flag、2 个子命令、17 个 REPL 命令的用法与示例、
+> 与 agy 的有意差异表）；补充 `-c <id>` 误用的正确写法。
+
+---
+
+## 0. 交付形态（v2.0 新增）
+
+| 形态 | 说明 |
+| :--- | :--- |
+| 单文件可执行 | `fusionagent(.exe)`，`CGO_ENABLED=0` 构建，含内置自研 Agent |
+| 解压即用包 | `fusionagent-<ver>-<os>-<arch>.zip` / `.tar.gz`，内含 `config.json`、`web-dist/`、`start.sh`/`start.bat`、`DEPLOY.md`、`README.md` |
+| 校验 | 同目录 `SHA256SUMS.txt` 与 `release.json`（版本 / commit / 构建时间 / Go 版本） |
+
+### 0.1 本地构建发布包
+
+```powershell
+# Windows（版本号默认取 internal/api/server.go 的 Version，当前 4.0.0）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1
+# 显式指定版本： -Version 4.0.0
+# 产物：dist/release/fusionagent-<ver>-{windows-amd64.zip, linux-amd64.tar.gz, linux-arm64.tar.gz}
+```
+
+```bash
+# Linux / macOS
+VERSION=4.0.0 ./scripts/release.sh
+```
+
+选项：`-SkipWeb`（跳过前端构建，需已存在 `web/dist`）、`-SkipTests`（跳过单测）。
+
+> 交叉编译不需要 C 工具链：SQLite 使用纯 Go 驱动 `modernc.org/sqlite`。
+
+### 0.1a 四个只在「打包 / 交付前」环节出现的坑（2026-11-22、2026-11-24 实修）
+
+| 现象 | 真因 | 修法 |
+| :--- | :--- | :--- |
+| `release.ps1` 语法报错，`Unexpected token '}'` 指向中文注释行 | 文件是无 BOM 的 UTF-8，Windows PowerShell 5.1 按系统代码页（GBK）读，多字节字符吞掉了引号 | 脚本存 **UTF-8 with BOM**（解析器据此识别编码）；`release.sh`/`start.sh` 反过来必须 **LF + 无 BOM** |
+| Linux 解压后 `./fusionagent` 报 `Permission denied`，`ls -l` 是 `-rw-rw-rw-` | Windows 自带 `tar.exe` 是 bsdtar，不认 `--mode`，也不落盘 Unix 权限位；`Compress-Archive`/`zip` 同样记录不了 | 新增 `scripts/pack-tarball.mjs` 自己写 tar 头：目录 0755、`fusionagent`/`*.sh` 0755、其余 0644，归属 0:0 |
+| `start.bat` 注释变乱码 | cmd.exe 在 `chcp 65001` 生效前就按系统代码页解析文件 | 批处理文件保持**纯 ASCII**（中文说明放文档，不放 `.bat`） |
+| 交付前清单里的 `docfp.ps1 -Check docs/*.md` 报 `The given path's format is not supported`，并打出 `实际=FP-39d481` | `powershell -File` **不展开通配符**，字面量含 `*` 进 `Resolve-Path` 即非法 → 读到空文本，`FP-39d481` 是空串的指纹；脚本本身也存成了无 BOM，中文输出成乱码 | 脚本内自行 glob（`Get-ChildItem -File`），零命中就报错并 `exit 1`；文件存 UTF-8 **with BOM** |
+
+验收方式（不依赖真机）：
+
+```bash
+# Windows 侧看权限位
+tar -tvzf dist/release/fusionagent-4.0.0-linux-amd64.tar.gz
+# 期望： -rwxr-xr-x fusionagent / start.sh ；-rw-r--r-- 其余
+# WSL/Linux 侧真跑
+tar -xzf fusionagent-4.0.0-linux-amd64.tar.gz -C /tmp/fa && cd /tmp/fa && ./start.sh
+```
+
+> 打包一致性：`release.json` 的 `commit` 在无 git 仓库时写 `unknown`（本项目目录未初始化 git），
+> 属预期，不阻塞交付；有 git 时自动取 `git rev-parse --short HEAD`。
+
+### 0.1b 包内配置样例的 `version` 必须等于 `CurrentVersion`（v4.0.0 实修）
+
+打包脚本里内联了一份「脱敏配置样例」，它的 `version` 字段**必须**与
+`internal/config.CurrentVersion`（当前 **9**）一致：
+
+| 写小了会怎样 | 为什么难发现 |
+| :--- | :--- |
+| 程序**照样能启动**（`Normalize` 会把它抬到 9），所以冒烟测试全绿 | 只是每次启动都重跑 v8/v9 迁移：`keepAlive.enabled` 与 `inspector.enabled` 被**强制打开** |
+| 用户关掉「会话保持」或「巡检」后，**下次启动又被打开** | 表现成「我设置了却总是变回去」，很容易被当成前端没保存 |
+
+本轮实测：`scripts/release.ps1` 与 `scripts/release.sh` 都还写着 `version = 6`（v3.6.x 时代的值），
+`docs/部署.md` 的配置表也写 6。三处一起改成 **9**，并在脚本里留注释说明「不能凭记忆写」。
+`doc-numbers.mjs` 已把「包内样例 version vs `CurrentVersion`」列入核对项，防止再次漂移。
+
+> 验收时怎么一眼看出来：解包后执行
+> `node -e "console.log(require('./config.json').version)"` → 必须是 **9**。
+
+### 0.1d v4.1.1 三包实测（2026-11-28）
+
+| 检查项 | 结果 |
+| :--- | :--- |
+| `SHA256SUMS.txt` 逐条复算 | 三包**全部 OK** |
+| 清单文件编码 | `SHA256SUMS.txt` 无 BOM（首字节 `51`）+ **CRLF=0**；`release.json` 无 BOM（首字节 `123`） |
+| tar 权限位（解到 WSL ext4） | `fusionagent` / `start.sh` = `-rwxr-xr-x`；其余 `-rw-r--r--`；归属 `0:0` |
+| ELF | `x86-64, statically linked, stripped` |
+| Windows 解包真跑 | `/api/version` = **4.1.1**；`/` = 200；初始 `admin/Admin123` 打印正常 |
+| Linux（WSL ext4）真跑 | `/api/version` = **4.1.1**；`index=200`；`/api/ready` 三项全 ok |
+| 包内 `config.json` | `version=9`、`apiKey` 空、无 `sk-`、`providers` 仅 1 个占位 |
+| 包内能力 | `scripts/verify-package.mjs` **23/23**（16 项原有 + 性能 4 + IA 3） |
+| 发布说明 | `dist/publish/2026-11-28-v4.1.1/RELEASE-NOTES.md`（152 行，数字从 `release.json` 读） |
+
+> 版本号不再由脚本硬编码：`release.ps1` 与 `release.sh` 都从 `internal/api/server.go` 读
+> （`release.sh` 本轮才改成读源码，之前硬编码 `4.0.0`，会让 `VERSION=` 未指定时打出旧版本包）。
+> 同理 `verify-package.mjs` 的版本断言改成「格式合法」+ 可选 `FA_VERSION` 钉版本。
+
+### 0.1c v4.0.0 三包实测（2026-11-27）
+
+| 检查项 | 结果 |
+| :--- | :--- |
+| `SHA256SUMS.txt` 逐条比对 | 三包**全部 OK** |
+| tar 权限位（amd64 / arm64） | `fusionagent`、`start.sh` = `-rwxr-xr-x`；`DEPLOY.md`/`README.md`/`config.json`/`web-dist/*` = `-rw-r--r--`；归属 `0:0` |
+| 包内 `config.json` | `version=9`、无 BOM、中文正常、`apiKey` 为空、无 `sk-` 形态密钥、`providers` 仅 1 个占位 |
+| Windows 解包真跑 | `/api/version` = **4.0.0**；`/` = 200；初始 `admin/Admin123` 打印正常 |
+| Linux（WSL ext4）解包真跑 | `/api/version` = **4.0.0**；`/` = 200；`/api/ready` 三项（agents/db/gateway）全 ok |
+| ELF 架构 | amd64 = `7f454c46` / x86-64 / EXEC（静态）；arm64 = AArch64 / 已 strip（无 `.symtab`） |
+| 包内 v4.0.0 能力 | `scripts/verify-package.mjs` **16/16**：22 类工具含 `update_steps`/`step_read`/`run_workflow`、`steps` 结构、`~/.agents/skills` 来源、`/thinking` 与 `/steps` 可执行、前端产物含进度条 |
+| 旧包留档 | `dist/archive/v3.6.1/`（含原始 `SHA256SUMS.txt` 与复算的 `SHA256SUMS.verify.txt`，两处一致） |
+
+> 一个必须记住的细节：**在 WSL 里从 `/mnt/c` 直接解包会看到 `777`** —— DrvFs 不保存 Unix 权限位。
+> 验收权限位必须解到 `~`（ext4）再看。
+>
+> 另一个：新解压的包**首次登录会强制改密**，连 `/thinking` 这类写操作都会 403。
+> 验收脚本要先走完「旧密码 → 新密码」再测斜杠命令（这是产品的必由路径，不是绕过安全策略）。
+
+### 0.2 目标机上运行
+
+```bash
+# Linux
+tar -xzf fusionagent-2.0.0-linux-amd64.tar.gz -C /opt/fusionagent
+cd /opt/fusionagent && ./start.sh
+```
+
+```bat
+REM Windows：解压后双击 start.bat
+```
+
+首次启动会：
+
+1. 创建 `data/fusionagent.db`（SQLite，WAL 模式）；
+2. 若没有任何账号，创建 `admin` + **默认密码 `Admin123`**（打印到控制台，首次登录后强制改密）；
+3. 监听 `127.0.0.1:8890`，打印网关入口与 `/api/ready` 地址。
+
+---
+
+## 1. 环境要求
+
+- Go 1.27+（构建期）；Node.js 18+ / npm
+- 运行系统：Windows 10 1809+ / Linux / macOS
+- **Windows 必须 10 1809+**（ConPTY）；Linux/macOS 需 `/dev/ptmx`
+- 端口 8890 可用
+- 跑 E2E 需 Playwright Chromium（`npx playwright install chromium`）
+
+> 运行期只需：`fusionagent.exe` + `web/dist` + `config/config.json`。
+
+---
+
+## 2. 构建与启动
+
+```bash
+# 前端
+cd web && npm install && npm run build
+
+# 后端
+cd .. && go build -o fusionagent.exe ./cmd/server
+
+# 启动（默认 127.0.0.1:8890）
+./fusionagent
+# 或显式指定
+./fusionagent -config config/config.json -web web/dist
+```
+
+浏览器打开 **http://127.0.0.1:8890**。
+
+### 2.1 一键
+```bash
+build.bat    # 构建（Windows）
+build.sh     # 构建（Linux/macOS）
+start.bat    # 启动（Windows）
+```
+
+---
+
+## 3. 测试与验收
+
+### 3.1 一键测试
+```bash
+test.bat          # Windows：vet + 单测 + 前端单测 + 构建 + E2E + API
+./test.sh         # Linux/macOS
+SKIP_E2E=1 test.bat   # 跳过需要运行服务的 E2E
+SKIP_CLI_STUB=1 test.bat  # 跳过真实 CLI 穿透（默认执行）
+RUN_AGENT_E2E=1 test.bat  # 追加真实上游连通性验证
+```
+
+### 3.2 分项
+```bash
+go vet ./... && go test ./... -count=1     # 后端 271 个测试函数
+cd web && npm test                         # 前端 55 项
+cd web && npm run build
+cd web && node e2e/run-e2e.mjs             # UI 56 项（需服务已启动）
+cd web && node e2e/api-full.mjs            # API 47 项
+cd web && node e2e/deep-interaction.mjs    # 交互 18 项
+cd web && node e2e/component-audit.mjs     # 组件可用性审计 48 项
+cd web && node e2e/terminal-buttons.mjs    # 终端状态按钮 8 项
+cd web && node e2e/tree-suite.mjs          # 目录树专项 22 项
+cd web && node e2e/tree-v36.mjs            # 完全树形 21 项（自建 4 层临时树）
+cd web && node e2e/workspace-suite.mjs     # 工作区专项 23 项
+cd web && node e2e/folder-picker-suite.mjs # 目录选择器 19 项
+```
+
+> [!TIP]
+> `component-audit.mjs` 是发现「点了没反应」这类问题的有效手段：它不预设业务正确行为，只要求每个可点元素点击后有可见反馈且不抛异常。界面改动后建议优先跑它。
+
+### 3.3 E2E 前置
+```bash
+cd web
+npm install -D playwright
+npx playwright install chromium
+# 另开一个终端启动服务
+```
+
+> E2E 会清理当前所有终端会话，请在非生产实例上运行。
+
+---
+
+## 4. 目录规范
+
+```
+融合Agent/
+├── fusionagent(.exe)
+├── web/
+│   ├── dist/            # 前端静态资源
+│   └── e2e/             # Playwright / Node 测试脚本
+├── config/config.json
+├── data/fusionagent.db  # SQLite：审计 / 会话 / 账号 / 版本记录（v2 新增）
+├── exports/             # 终端输出导出文件（v2 新增）
+├── scripts/             # release.ps1 / release.sh
+├── dist/release/        # 发布产物
+├── docs/
+└── _META/
+```
+
+> `data/` 与 `exports/` 均可用配置改写位置；相对路径按进程工作目录解析。
+> 备份时只需 `config/` + `data/` + `exports/` 三项。
+
+---
+
+## 5. 配置说明
+
+### 5.1 顶层
+
+| 字段 | 说明 | 默认 |
+| :--- | :--- | :--- |
+| gateway.mode | unified / per-agent | unified |
+| gateway.default | 默认提供方 ID | 首个启用项 |
+| gateway.localUrl | 注入给 Agent 的网关地址 | http://127.0.0.1:8890 |
+| gateway.token | 本地令牌，空则不校验 | fusion-local |
+| gateway.injectEnv | 是否注入网关环境变量 | true |
+| agents[] | Agent 列表（含内置 fusion） | 13 款 |
+| tree[] | 目录绑定 | [] |
+| shell | 默认 shell | 空（cmd.exe / /bin/bash） |
+| listen | 监听地址 | 127.0.0.1:8890 |
+| exportsDir | 终端输出导出目录 | exports |
+| dataDir | 数据目录（SQLite 所在） | data |
+| defaultAgentId | 新建终端默认 Agent | fusion |
+| repairAgentId | 代修工具：Agent 损坏时由它推动修复（与 defaultAgentId 独立） | fusion |
+| auth.* | 登录与动态码（见 5.5） | 见下 |
+| version | 配置结构版本 | 9 |
+
+### 5.5 登录与动态码（v2 新增）
+
+| 字段 | 说明 | 默认 |
+| :--- | :--- | :--- |
+| auth.enabled | 是否启用登录校验 | **true**（v2.2 起） |
+| auth.localBypass | 来自回环地址的请求免登录 | **false**（v2.2 起，本机也要登录） |
+| auth.sessionHours | 登录会话有效期（小时） | 72 |
+| auth.totpRequired | 是否强制绑定动态码才能登录 | false（动态码本身可选） |
+| auth.issuer | 验证器里显示的名称 | 融合Agent |
+| auth.loginPromptMigrated | 「默认改登录」一致性迁移是否已执行 | 自动置 true |
+
+> [!IMPORTANT]
+> **默认账号 `admin` / 默认密码 `Admin123`**，首次登录后会强制修改密码。
+> 从 v2.1 及更早升级时，若 `auth` 仍是旧默认值（`enabled=false` + `localBypass=true`），
+> 会自动一次性迁移为「要求登录 + 本机也登录」；用户刻意改过的配置不会被覆盖（靠 `loginPromptMigrated` 标记）。
+
+### 5.5.0 忘记密码 / 彻底进不去怎么办
+
+| 情况 | 做法 |
+| :--- | :--- |
+| 记得密码 | 直接登录 |
+| 有恢复码 | 登录页 →「忘记密码」→ 用户名 + 恢复码 + 新密码 |
+| 有另一个管理员账号 | 用它登录 → 安全设置 → 账号管理 → 重置密码 |
+| **什么都没有** | 命令行执行 `fusionagent reset-password`（默认重置 admin 为 `Admin123` 并解绑动态码） |
+
+```bash
+fusionagent reset-password                                   # admin → Admin123，解绑动态码
+fusionagent reset-password -user alice -password 'Xxx12345'  # 指定账号
+fusionagent reset-password -data /opt/fusionagent/data       # 指定数据目录
+fusionagent reset-password -reset-totp=false                 # 保留动态码绑定
+```
+
+> 该命令直接操作 SQLite，可在服务运行中执行；会同时让该账号所有登录态失效。
+
+### 5.5.1 在界面里完成认证配置（v2.1，推荐）
+
+顶栏 →「**安全设置**」，五个页签：
+
+| 页签 | 能做什么 | 注意 |
+| :--- | :--- | :--- |
+| **登录与验证** | 开关「启用登录」「本机回环免登录」「强制绑定动态码」；会话时长；验证器显示名 | 开「强制动态码」前**必须先绑定**，否则会锁死自己 |
+| **动态码** | 三步绑定：扫二维码 → 输 6 位码 → 保存 10 个恢复码；已绑定时可重新生成恢复码 / 解绑 | 恢复码只显示一次，务必下载保存 |
+| **修改密码** | 原密码 + 新密码；四段强度提示；随机生成器 | 新密码 ≥8 位，不能与原密码相同 |
+| **登录设备** | 查看所有会话（时间 / 到期 / IP / 设备）；单个下线或「下线其它所有设备」 | 只显示哈希前缀，绝不下发可用令牌 |
+| **账号管理** | 列表 / 新建 / 重置密码 / 停用 / 删除 | 不能停用或删除自己，也不能删掉最后一个可用账号 |
+
+### 5.5.2 忘记密码怎么办
+
+1. **有恢复码**：登录页 →「忘记密码？」，填「用户名 + 恢复码 + 新密码」。重置成功后会下发**新一批 10 个恢复码**，旧的全部作废。
+2. **没有恢复码**：
+   - 本机可访问 `data/fusionagent.db`：用「安全设置 → 账号管理 → 重置密码」生成新密码（需已登录）；
+   - 完全无法登录：停服务，设置 `auth.enabled=false` 重启，进面板重置后再开回来。
+3. 管理员重置密码会让该账号**所有会话立即失效**，并标记「下次登录必须改密」。
+
+> [!WARNING]
+> 自动化测试若切换了认证开关，务必在测试结束时恢复默认的 `enabled=true / localBypass=false`，否则会把环境置于**不开登录**的不一致状态（`security-ui.mjs` 已内置兜底恢复，并在恢复后**回读 `/api/auth/me` 校验**）。
+> 反之，若测试把密码改成别的值，也必须改回 `Admin123`（`security-suite.mjs` 会自动恢复；`fusionagent reset-password` 可急救）。
+
+> [!CAUTION]
+> **历史坑（v2.2.1 已修）**：`security-ui.mjs` 的兜底曾写的是「恢复免登录」（`enabled=false / localBypass=true`）——那是 v2.1 的旧默认值。默认值翻转后，它变成「每跑一次测试就把『打开页面必须登录』破坏一次」，全量 E2E 跑完 `config.json` 会真的变回免登录。
+> 规则：**测试的恢复目标必须是产品当前默认值**（D-083），且必须回读校验（D-084）。
+
+### 5.5.3 账号策略
+
+- 用户名 3-32 位，仅字母/数字/`_`/`.`/`-`；重名返回 409。
+- 密码 ≥8 位，bcrypt 存储，任何接口都不回传。
+- 新账号默认 `must_change_password=1`：未改密前除登录/改密/登出外的**写操作一律 403**。
+- 停用账号无法登录；重置密码或停用都会踢掉该账号的所有会话。
+
+### 5.6 数据库表
+
+| 表 | 用途 |
+| :--- | :--- |
+| `audit_log` | 全量操作审计（动作/目标/明细/来源 IP/结果/耗时） |
+| `terminal_sessions` | 终端会话历史（Agent/模型/目录/起止时间/退出码/输出量） |
+| `agent_versions` | Agent 版本探测与升级记录 |
+| `users` / `auth_sessions` / `recovery_codes` | 账号、登录态、恢复码 |
+| `session_turns` | 会话轮次（问题 + 反馈结果），支撑「会话历史」与「掉线续接」 |
+| `settings` | 键值（含 TOTP 待绑定临时密钥） |
+| `schema_migrations` | 迁移版本（顺序迁移，只追加不修改；当前 v2） |
+
+> v2.1 迁移 `002_auth_hardening` 给 `users` 增加 `must_change_password` / `display_name` / `last_login_ip` 三列，重复执行会自动跳过（`isDuplicateColumnErr`）。
+> v2.2.7 迁移 `003_session_turns` 新增 `session_turns` 表（会话轮次），schema 升至 v3。
+
+### 5.6.1 审计日志的按日归档（v2.2.7）
+
+审计日志不再无限堆在库里，而是**热冷分离**：
+
+| 数据 | 位置 | 说明 |
+| :--- | :--- | :--- |
+| **当天** | SQLite `audit_log` | 走索引，分页/筛选/聚合快 |
+| **历史** | `logs/audit-YYYY-MM-DD.jsonl` | 跨日整日**移动**过去，保留 **15 天** 后自动删除 |
+
+- **默认查询只返回当天**（不带参数时自动收敛到今天），避免全表扫描。
+- 查询历史：界面上选「昨天 / 最近 7 天 / 最近 15 天 / 自定义」；跨范围时自动合并「库 + 归档」。
+- **归档时机**：服务启动时补跑一次（可能跨夜停机）+ 每天 00:05 自动执行 + 手动 `POST /api/audit/rotate`。
+- **崩溃安全**：先写盘 `Flush` 成功才从库里 `DELETE`；写失败则数据原样留在库内，下次重试。
+- 归档目录默认是 `data/` 的**兄弟目录** `logs/`，可用 `dataDir` 改变其位置。
+
+```bash
+# 手动立即归档（运维整理）
+curl -X POST http://127.0.0.1:8890/api/audit/rotate -H "Cookie: fa_session=..."
+
+# 查看有哪些可查日期（库内 + 归档）
+curl http://127.0.0.1:8890/api/audit/days -H "Cookie: fa_session=..."
+```
+
+### 5.7.1 会话轮次与掉线续接（v2.2.7）
+
+- 每个终端会话会记录**轮次**：用户在终端里回车提交的那一行 = `question`，之后累积的输出 = `answer`（已清理 ANSI 控制符）。
+- 界面上「审计 / 会话」→「会话历史」，点行首 `▸` 展开即可看到每一轮的「问 / 答」。
+- **掉线不丢**：浏览器关闭或网络中断时，服务端 PTY **继续运行**；重连后点「继续」即可重新附加。
+- 若会话已结束，点「续接」会给出该 Agent 自己的续接命令（如 `claude --continue`、`codex resume`、`kimi -r <id>`）以及最后一轮内容。
+- **多端口**：会话按 ID 存于服务端，任意端口/窗口都能附加同一会话。
+- 掉线期间完成的轮次会标记「掉线完成」，便于区分是你在场看到的还是它自己跑完的。
+- 服务重启时，遗留的「进行中」轮次会被标记为「中断」，不会永远停在加载态。
+
+### 5.7 运维检查
+
+| 检查 | 命令 / 入口 |
+| :--- | :--- |
+| 就绪状态 | `GET /api/ready`（DB / Agent / 网关三项） |
+| 版本与运行时长 | `GET /api/version` |
+| 数据库体量 | `GET /api/db/stats` |
+| 审计保留期清理 | `POST /api/audit/purge {"days":30}` 或「审计 / 会话」页按钮 |
+| 面板内 | 顶栏「审计 / 会话 → 系统状态」四张卡片 |
+
+---
+
+### 5.2 提供方
+
+| 字段 | 说明 |
+| :--- | :--- |
+| protocol | `openai` / `anthropic` / `both` |
+| authStyle | `auto` / `bearer` / `x-api-key` / `both` |
+| models | 仅一个时自动映射任意请求模型名 |
+
+### 5.3 注入给 Agent 的环境变量
+
+开启 `gateway.injectEnv` 后，面板启动的 Agent 会**强制覆盖**以下变量（含系统里已有的同名值）：
+
+```
+OPENAI_BASE_URL / OPENAI_API_BASE / OPENAI_API_KEY
+ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY
+ANTHROPIC_MODEL / ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL
+GOOGLE_GEMINI_BASE_URL / GOOGLE_GENAI_BASE_URL
+GEMINI_API_KEY / GEMINI_MODEL
+GOOGLE_API_KEY=（显式清空）
+FUSION_GATEWAY / FUSION_AGENT_ID / FUSION_AGENT_MODEL
+```
+
+> [!IMPORTANT]
+> **为什么要强制覆盖**：很多机器上已经配置了别家网关（例如 Cherry Studio 的 `GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:23333`）。若不覆盖，从面板启动的 Gemini 会直连那个服务，报出 `Invalid model format: "xxx". Expected "providerId:apiModelId"` 之类错误，而面板网关统计里没有任何记录——看起来像面板的 bug，实际是变量没被接管。
+>
+> 只在需要让某个 Agent 使用外部配置时，才关闭「向 Agent 子进程注入网关环境变量」。
+
+### 5.4 示例：单模型自建上游
+```json
+{
+  "id": "qhbig",
+  "name": "内网 DeepSeek V4 Flash",
+  "baseUrl": "https://<host>/<path>/v1",
+  "apiKey": "sk-...",
+  "models": ["deepseek-v4-flash"],
+  "enabled": true,
+  "priority": 0,
+  "protocol": "both",
+  "authStyle": "bearer"
+}
+```
+> 其他无 Key 的提供方请设 `enabled: false`，否则可能按模型名抢走路由。
+
+---
+
+### 5.8 内置 Agent 配置（v2.5）
+
+内置 Fusion Agent 的设置按**层**合并，后者覆盖前者的显式字段：
+
+```
+内置默认
+  → ~/.fusion/settings.json           用户级（fusionagent config init 生成模板）
+  → <工作目录>/.fusion/settings.json   项目级
+  → --settings <JSON|文件>             仅本次会话，不落盘
+  → 命令行参数                         优先级最高
+```
+
+> 在面板里点开的终端会额外注入 `FUSION_PANEL` / `FUSION_TOKEN`。若本地没有配置 `providers`，
+> CLI 会自动从 `GET /api/agent/bootstrap`（回环地址 + 网关令牌鉴权，只回传路由字段）拉取面板的提供方，
+> 因此「在面板里配好网关 → 终端里直接能用」；手工配置 `providers` 时以本地为准。
+
+`~/.fusion/settings.json` 的字段（全部可选）：
+
+| 字段 | 说明 |
+| :--- | :--- |
+| `model` | 默认模型，`provider/model` 或裸模型名 |
+| `providers[]` | `id` / `name` / `protocol`(openai·anthropic·gemini) / `baseUrl` / `apiKey` / `models[]` / `authStyle` / `modelMap` / `headers` / `maxTokens` / `thinking` |
+| `mode` | `default` / `accept-edits` / `auto` / `plan` / `yolo` |
+| `allow[]` `deny[]` `ask[]` | 规则，如 `run_command:npm test`、`write_file:src/*`；`deny` 最高优先 |
+| `sandbox` | true 时禁止读 `~/.config`、`XDG_CONFIG_HOME`、`AppData\Roaming`、`.git-credentials` |
+| `extraDirs[]` | 工作目录之外允许访问的目录 |
+| `effort` / `thinkingBudget` | 推理强度（low/medium/high/xhigh/max → 1024/4096/8192/16384/32768） |
+| `maxTurns` / `maxTokens` / `temperature` | 单轮工具轮次与生成参数 |
+| `autoCompact` / `compactThreshold` / `sessionLimit` | 上下文压缩 |
+| `hooks{}` | `PreToolUse` / `PostToolUse` / `SessionStart` / `SessionEnd`：`{matcher, command, timeout}`；非 0 退出码即拒绝调用 |
+| `mcpServers{}` | `{command, args[], env{}, disabled}`（stdio） |
+| `statusLine` | `{command}`：脚本 stdout 显示在 REPL 状态行 |
+| `searchUrl` | `web_search` 用的搜索接口（含 `{query}` 占位）；留空时该工具明确返回「未配置」 |
+
+会话与导出位置：
+
+| 内容 | 位置 |
+| :--- | :--- |
+| 会话库 | `~/.fusion/sessions/<id>.json`（可用 `FUSION_HOME` 重定向） |
+| REPL 导出 | `<工作目录>/.fusion/exports/<id>.md` |
+| 面板终端导出 | `exports/`（`config/config.json` 的 `exportsDir`） |
+
+常用命令：
+
+```bash
+fusionagent config init        # 生成 ~/.fusion/settings.json 模板（不覆盖已有文件）
+fusionagent config             # 打印当前生效设置（含来源层级）
+fusionagent models             # 列出 provider/model（面板在跑时自动拉取）
+fusionagent agents             # 列出面板里配置的 Agent（--json 可机读）
+fusionagent sessions           # 历史会话；sessions delete <id> 删除
+fusionagent skills             # 已发现的 skills（含已启用插件提供的）
+fusionagent mcp list           # MCP 服务清单
+fusionagent changelog          # 变更记录
+```
+
+### 5.x MCP 与插件管理
+
+MCP 服务写在 `~/.fusion/settings.json` 的 `mcpServers`，用子命令维护（覆盖前自动留 `.bak`，
+且只改动 `mcpServers` 这一个键，不会把你手写的其它设置重写掉）：
+
+```bash
+# stdio：flag 必须写在 <name> 之前；-- 之后一律当位置参数
+fusionagent mcp add fs npx -y @modelcontextprotocol/server-filesystem /work
+fusionagent mcp add --env GITHUB_TOKEN=xxx gh -- docker run -i ghcr.io/github/mcp
+
+# http：给 URL 会自动识别类型，也可显式 -t http
+fusionagent mcp add --header "Authorization: Bearer TOKEN" api https://example.com/mcp
+
+fusionagent mcp list                 # 名称/类型/状态/目标
+fusionagent mcp disable api          # 停用（保留配置）
+fusionagent mcp enable api
+fusionagent mcp remove fs
+```
+
+插件是本地的目录包（**不接远程市场、无需任何账号**）：
+
+```
+<插件目录>/
+  plugin.json                     # { "name": "...", "version": "...", "description": "..." }
+  skills/<名字>/SKILL.md          # 技能，安装后自动出现在 skills 列表里
+```
+
+```bash
+fusionagent plugin validate ./my-plugin --strict   # 先校验再装
+fusionagent plugin install  ./my-plugin
+fusionagent plugin list                            # 状态：已启用 / 已禁用 / 目录缺失
+fusionagent plugin disable  my-plugin             # 禁用后其技能立即不可见
+fusionagent plugin import claude                  # 从 ~/.claude/skills 导入（也支持 gemini / all）
+fusionagent plugin uninstall my-plugin
+```
+
+安装位置：`~/.fusion/plugins/<name>/`，启用状态记在 `~/.fusion/plugins.json`。
+同名插件的技能以「项目级 > 用户级 > 额外目录 > 插件」的顺序取先到者。
+
+> [!NOTE]
+> `plugin.json` / `settings.json` 允许带 UTF-8 BOM（Windows 记事本、PowerShell 5.1 的
+> `Set-Content -Encoding utf8` 都会写入 BOM）。早期版本会报
+> `invalid character '\ufeff'`，现已容错。
+
+新增 skill：在工作目录下建 `.fusion/skills/<名字>/SKILL.md`（可带 YAML front matter 的 `name` / `description`；
+没有 `name` 时用目录名，避免所有技能同名）。
+
+## 5.9 命令行对齐 agy 1.5.10（v2.6）
+
+### 5.9.1 顶层 flag（新增）
+
+```bash
+fusionagent agent --agent fusion            # 指定会话 Agent（内置只有 fusion）
+fusionagent agent -i "先看一下 go.mod"       # 首轮提问后继续留在 REPL
+fusionagent agent -p "/help 是提示词"        # 默认会把 /help 当命令
+fusionagent agent --disable-slash-commands -p "/help 是提示词"   # 原样下发
+fusionagent agent --log-file logs/run.ndjson -p "总结这个仓库"
+fusionagent agent --project 重构任务 -p "..."   # 会话打标签
+fusionagent agent --new-project               # 强制新建会话（忽略 -c）
+```
+
+| flag | 行为 |
+| :--- | :--- |
+| `--agent <id>` | 只接受 `fusion`；未知值 exit 2 并提示用 `fusionagent agents` |
+| `-i, --prompt-interactive` | 先答一轮，再进 REPL；与 `-p` 的区别就是「不退出」 |
+| `--disable-slash-commands` | 一次性模式下斜杠与 `@文件` 不展开，原样交给模型 |
+| `--log-file <path>` | 事件以 NDJSON 追加（`{at,type,text,tool,usage,error}`），与终端显示格式无关 |
+| `--project <name>` | 写入会话 `tags`，本地无云项目概念 |
+| `--new-project` | 与 `-c` 同时给时，以新建为准 |
+
+> [!WARNING]
+> **`-c` 后面不要紧跟会话 ID**。Go 的 `flag` 遇到第一个非 flag 参数就停止解析，
+> `agent -c s-xxx -p "问题"` 会把 `s-xxx -p 问题` 整段当作提问内容。
+> v2.6 已自动纠正并给出提示，但正确写法仍建议用 `--conversation`。
+
+```bash
+fusionagent agent --conversation s-xxx -p "问题"   # 推荐
+fusionagent agent -c s-xxx -p "问题"               # 也能用（会自动纠正）
+fusionagent agent -c                               # 续接最近会话
+```
+
+### 5.9.2 子命令（新增）
+
+```bash
+fusionagent agents                    # 列出面板配置的 Agent（--json 可机读）
+fusionagent changelog                 # 变更记录
+```
+
+### 5.9.3 REPL 新增命令（17 个）
+
+| 命令 | 说明 |
+| :--- | :--- |
+| `/new [标题]` | 新建会话，不保留当前上下文 |
+| `/resume <id或前缀>` | 按 ID 或**唯一前缀**续接；前缀歧义时列出候选 |
+| `/fork [标题]` | 从当前会话分叉，两路独立继续（记录 `ParentID`） |
+| `/name` `/title` `[新名字]` | 查看/修改会话名 |
+| `/usage` | 轮次、输入/输出/合计 token、压缩次数、历史累计 |
+| `/context` | 消息分布、字符数、阈值、涉及文件、额外目录 |
+| `/diff [路径]` | `git diff --stat` + 完整 diff + 未跟踪文件；非 git 目录明确说明 |
+| `/copy` | 取最后一条回答并尝试写剪贴板（无桌面环境降级为打印） |
+| `/permissions allow\|deny\|rm\|mode <值>` | 查看/编辑权限规则、切模式 |
+| `/hooks` | 列出已配置 hooks 及匹配器 |
+| `/settings [键 值]` | 查看可调项；支持 `autoCompact` `compactThreshold` `temperature` `maxTokens` |
+| `/search` `/codesearch` `/cs` | 默认正则；`-F` 字面量；`f:<glob>` 限定路径 |
+| `/open <文件>` | 用 `$VISUAL` / `$EDITOR` 打开（支持带空格路径与带参数命令） |
+| `/plugin list\|install\|uninstall\|enable\|disable\|validate` | REPL 内管理插件，装完技能**即时刷新** |
+| `/agents` | 当前 Agent、模型、模式、子代理状态 |
+| `/home` | 显示 `~/.fusion` |
+| `/changelog` | 变更记录 |
+
+### 5.9.4 与 agy 的有意差异
+
+| 项 | agy | Fusion | 原因 |
+| :--- | :--- | :--- | :--- |
+| `agent` 子命令 | 列出 Agent | **进入 REPL** | 面板用 `fusionagent agent --model x` 启动内置 Agent；改了会导致点开只剩列表。列 Agent 请用 `agents` |
+| 裸调用 | 进入 REPL | 启动面板 | Fusion 是「面板 + 内置 CLI」 |
+| `/login` `/quota` `/voice` `/swarm` `/artifact`、`acp`、`mic-serve`、`remote-control` | 有 | **不实现** | 依赖 Google 账号/云服务；v2.5 已明确移除该类依赖 |
+| `/copy` 在无桌面环境 | 可能静默失败 | 降级为打印文本 | 保证任何环境都可用 |
+
+---
+
+### 5.10 会话保持注入（v2.7）
+
+#### 5.10.1 它做了什么
+
+打开任意终端（非「纯 shell」）时，面板在该终端的工作目录里：
+
+| 产出 | 路径 | 说明 |
+| :--- | :--- | :--- |
+| 协议全文 | `<目录>/.fusion/keepalive/PROMPT.md` | 每次开终端覆盖刷新，约 1.3KB |
+| 唯一状态源 | `<目录>/.fusion/keepalive/STATE.md` | **已存在且非空时绝不覆盖**；模板为 8 段（目标/已完成/进行中/下一步/关键文件/未决/版本/指纹） |
+| 托管区块 | `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` | 只插入 `FUSION-KEEPALIVE:START … END` 之间，用户正文不动 |
+
+目标文件按 Agent 自动选择：`claude-code`/`hermes` → `CLAUDE.md`；`gemini-cli`/`antigravity-key` → `GEMINI.md`；
+其它（含内置 `fusion`）→ `AGENTS.md`。
+
+#### 5.10.2 注入的环境变量
+
+| 变量 | 值 |
+| :--- | :--- |
+| `FUSION_KEEPALIVE` | `1`（关闭时不注入） |
+| `FUSION_KEEPALIVE_PROMPT` | 协议全文的单行版（`\n` 转义），供不便读文件的客户端 |
+| `FUSION_KEEPALIVE_FILE` | `PROMPT.md` 绝对路径 |
+| `FUSION_KEEPALIVE_STATE` | `STATE.md` 绝对路径 |
+| `FUSION_KEEPALIVE_VERSION` | 协议版本（当前 `1.0.0`） |
+| `FUSION_KEEPALIVE_PANEL` | 面板版本（当前 `2.7.0`），用于排查「提示词还是旧的」 |
+| `FUSION_KEEPALIVE_RESUMED` | `1` = 已存在进度，可直接续接 |
+| `FUSION_KEEPALIVE_MODEL` / `FUSION_SESSION_ID` | 本次使用的模型与终端会话 ID |
+
+内置 Fusion Agent 在 `FUSION_KEEPALIVE=1` 时把协议全文与状态文件路径追加进系统提示；
+直接运行 `fusionagent agent`（未注入）时会按设置补一次注入，保证两个入口一致。
+
+#### 5.10.3 配置与迁移
+
+```json
+{
+  "keepAlive": {
+    "enabled": true,
+    "files": []
+  }
+}
+```
+
+- `enabled` 默认 `true`；`files` 为空表示按 Agent 自动选择，填了就只写这些文件（相对工作目录）。
+- 配置结构版本升到 **v8**：旧配置（`version < 8`）升级时一次性把 `enabled` 置为 `true`。
+  之后用户主动关闭不会被反复打开。
+- 只改网关的保存请求不会影响该段（缺省继承，见 `TestConfigFullKeepsKeepAliveWhenAbsent`）。
+
+#### 5.10.4 关闭后的语义
+
+| 关闭时的行为 | 结果 |
+| :--- | :--- |
+| 不再写协议/环境变量 | 新终端不带提示词 |
+| 移除指令文件里的托管区块 | 用户正文保留；**只有区块的文件会被整个删除**，不留空文件 |
+| `STATE.md` | **不删除**（进度是用户资产，重开开关后可直接续接） |
+
+#### 5.10.5 排错
+
+| 现象 | 排查 |
+| :--- | :--- |
+| 终端横幅没有「会话保持」 | 是否为「纯 shell」？`keepAlive.enabled` 是否被关？指令文件是否只读（会在响应里跳过该文件但不阻断开终端） |
+| 提示词版本还是旧的 | 看 `FUSION_KEEPALIVE_PANEL`；升级后需重开终端才会重刷 `PROMPT.md` |
+| 想确认到底注入了什么 | `GET /api/keepalive?dir=<目录>&agentId=<id>`；或面板「模型网关 → 概览 → 查看协议与目标文件」 |
+| 想立刻生效 | 面板上点「立即注入到当前目录」，等价于 `POST /api/keepalive {dir, agentId}`，或直接重开终端 |
+
+---
+
+### 5.11 提示词规则（v2.7.1）
+
+顶栏「📋 提示词规则」→ 编辑 → 「保存并注入」。配置在 `config.promptRules`：
+
+```json
+{
+  "promptRules": {
+    "enabled": true,
+    "text": "- 回答用中文，先给结论\n- 不要引入新依赖除非我同意",
+    "scope": "all"
+  }
+}
+```
+
+| scope | 效果 |
+| :--- | :--- |
+| `all`（默认） | 内置 Agent 系统提示追加 `<USER_RULES>`；同时写 `.fusion/keepalive/RULES.md` 并向该 Agent 的约定文件追加 `FUSION-RULES:START…END` 区块；注入 `FUSION_RULES=1` + `FUSION_RULES_FILE` |
+| `builtin` | 只进内置 Agent 系统提示，**不动**外部 CLI 的约定文件 |
+
+与会话保持的关系（重要）：
+
+- 两套标记独立：`FUSION-KEEPALIVE:*` 与 `FUSION-RULES:*`。关掉任一个都**不会**影响另一个。
+- 规则默认关闭；会话保持默认开启。
+- 关闭规则只移除规则区块（纯规则文件删除），`STATE.md` 保留。
+
+排错：
+
+| 现象 | 排查 |
+| :--- | :--- |
+| 改了规则但回答没变 | 内置 Agent 每轮读环境变量/设置，立即生效；**外部 CLI 需重开终端**（它只在启动时读约定文件） |
+| 约定文件里有两段区块 | 正常：会话保持 + 用户规则各一段，互不干扰 |
+| 只想影响内置 Agent | 把范围改为「仅内置 Agent」，保存后会在下次开终端时移除外部区块 |
+
+---
+
+### 5.12 技能导入（v2.7.1）
+
+入口：Agent 对话页底部「🧩 技能 → 📥 导入技能」，或 Agent 管理页「📥 导入技能」。
+
+支持的来源（`GET /api/skills/import-sources` 会报告本机是否检测到）：
+
+| 来源 ID | 位置 | 结构 |
+| :--- | :--- | :--- |
+| `claude` | `~/.claude/skills` | `<name>/SKILL.md` |
+| `gemini` | `~/.gemini/skills` | 同上 |
+| `codex` | `~/.codex/skills` | 同上 |
+| `copilot` | `~/.copilot/skills`、`%AppData%\Code\User\prompts` | 扁平 `<name>/SKILL.md` |
+| `vscode` | `~/.vscode/agent-plugins` | 多层（`.plugin/` + `skills/`），需递归 |
+| `codebuddy` | 读 `~/.codebuddy/plugins/installed_plugins.json` 的 `installPath` | `cache/<marketplace>/<plugin>/<version>/`，版本可能为 `unknown` |
+| `dir:<绝对路径>` | 用户指定 | 递归查找 `SKILL.md` |
+
+**两段式导入**（不要跳过第一步）：
+
+1. 选来源 → 面板列出该来源下每一个技能（含「已导入」标记与说明）；
+2. 勾选（可筛选 / 全选当前筛选结果）→ 「导入选中」。
+
+> [!WARNING]
+> `~/.vscode/agent-plugins` 可能包含市场仓库快照（实测 624 个 `SKILL.md`）。
+> 因此**不提供**「一键全量导入」按钮；CLI 的 `plugin import` 仍保留全量语义，
+> 面板走 `POST /api/skills/import {source, names:[...]}` 精确导入。
+
+导入结果：以插件形式装到 `~/.fusion/plugins/<name>/`，出现在内置 Agent 的
+`skill_list` / `skill_view`；对话页技能面板会自动刷新。同名已存在时跳过（不覆盖）。
+
+扫描边界：深度 ≤ 6、单来源 ≤ 400 个 `SKILL.md`、跳过 `node_modules`/`.git`/`dist`/`build` 等，
+并跟随符号链接（CodeBuddy 的缓存目录多为 junction）。
+
+排错：
+
+| 现象 | 排查 |
+| :--- | :--- |
+| 来源显示「未检测到」 | 该工具没装或路径不同；用「或指定目录」直接指到你自己的技能库 |
+| 列为 0 个 | 目录上层不是技能库（没有 `SKILL.md`）；确认技能目录里确实有 `SKILL.md` |
+| 导入后技能列表没变 | 面板会自动刷新；若在终端里跑的内置 Agent，需 `/skills` 重新读取 |
+
+### 5.13 文件预览与外部打开（v3.0.0 重写）
+
+工作台右侧固定预览面板（顶栏「📄 预览」开关，或面板右上 « 收起为工具轨）。
+**它显示的是左侧目录里选中的文件**，不再镜像终端输出。
+
+| 项 | 说明 |
+| :--- | :--- |
+| 入口 | 左侧「文件」分组点任一文件；或文件右键 →「在右侧预览」 |
+| 格式 | md（渲染 / 源码双视图）、txt、代码、csv/tsv（表格）、xlsx（多工作表）、docx（标题/段落/表格）、图片（png/jpg/gif/webp/bmp/ico） |
+| 数据源 | `GET /api/file/preview?path=`；图片额外用 `GET /api/file/raw?path=` 由浏览器解码 |
+| 外部打开 | `POST /api/file/open {path}` → 直接打开**源文件**（不再产生 `exports/preview-*` 副本） |
+| 旧格式 | `.doc` / `.xls` / `.ppt` / `.pdf` 回 `kind=legacy` + 原因 + 外部打开按钮 |
+| 兜底 | 不存在 404、目录当文件 400、损坏 office 422；默认不限制目录，见下 |
+
+> [!IMPORTANT]
+> 「外部打开」只使用平台标准入口（Windows `cmd /c start`、macOS `open`、Linux `xdg-open`），
+> **不接受自定义命令**——否则这个接口会变成「能执行任意程序」的入口。
+
+#### 5.13.1 访问范围（`filePreview`，v3.0.0）
+
+```json
+{
+  "filePreview": {
+    "restrictToBindings": false,
+    "maxTextBytes": 1048576
+  }
+}
+```
+
+| 字段 | 默认 | 含义 |
+| :--- | :--- | :--- |
+| `restrictToBindings` | `false` | `false`：只校验「路径合法 + 是普通文件」，与面板既有能力一致（目录树可浏览任意路径、终端可执行任意命令）。`true`：只允许 `config.tree` 绑定目录 + 进程工作目录 + 用户主目录及其子目录，先 `EvalSymlinks` 再比较，防止符号链接逃逸 |
+| `maxTextBytes` | 1 MB | 单次文本预览上限；超出按 UTF-8 字符边界截断并标记「已截断」 |
+
+> [!TIP]
+> 什么时候该打开 `restrictToBindings`：把面板当**受控服务**给同事用、多人共用一台机器、
+> 或目录里有不该被随手翻开的资料。个人本机使用保持默认即可——否则会出现在目录树里
+> 点「上级」到未绑定目录后文件列表 403 的「假故障」（这是 E2E 实际抓到的问题）。
+
+#### 5.13.2 为什么预览能看清 office 内容（不引第三方依赖）
+
+- **xlsx**：读 `xl/workbook.xml`（表名 + rId）→ `xl/_rels/workbook.xml.rels`（rId → 工作表路径）
+  → `xl/sharedStrings.xml`（共享字符串，含富文本多片段拼接）→ 各 `worksheets/sheetN.xml`。
+  单元格按 `r="AB12"` 的列字母算下标，**缺失的列补空占位**（不补就整行左移）。
+- **docx**：读 `word/document.xml`，按 `w:p`（段落）/ `w:pStyle`（标题，兼容 `Heading1` 与中文版 `"1"`）
+  / `w:tbl`（表格）三类块输出；同一段里的多个 `w:r` 拼接（否则一句话断成多段）。
+- **csv**：自己按 RFC4180 扫描引号；引号不配对时退化为逐行切分**并明确提示**
+  （`encoding/csv` 遇到未闭合引号只能报错或把后续行全吞进一个单元格）。
+
+> [!NOTE]
+> 有意不做：样式、颜色、合并单元格、图表、批注、脚注。预览的目标是「看清内容」，
+> 排版精修交给 Word / Excel 本身（外部打开）。
+
+### 5.14 默认 Agent 权限（v3.1.0）
+
+面板 →「安全设置」→「Agent 权限」。一处设置同时作用于三条路径：
+
+| 路径 | 生效方式 |
+| :--- | :--- |
+| 网页对话框 | 新建会话的初始模式（用户仍可在对话框里临时改） |
+| 内置 Fusion Agent | 启动参数 `--mode <映射值>`；完全允许时额外 `--dangerously-skip-permissions` |
+| 外部 CLI | 追加各自「跳过确认」的启动参数（见下表） |
+
+#### 5.14.1 配置
+
+```json
+{
+  "permissions": {
+    "mode": "full",
+    "allowDestructive": true,
+    "syncToExternal": true
+  }
+}
+```
+
+| 字段 | 默认 | 说明 |
+| :--- | :--- | :--- |
+| `mode` | `default` | `default` / `accept-edits` / `auto` / `plan` / `full`。别名 `yolo`、`bypass`、`all` 会归一成 `full` |
+| `allowDestructive` | `false` | 是否连高危命令（`rm -rf /`、`format C:`、`curl … \| sh`）也放行 |
+| `syncToExternal` | `true` | 是否把策略翻译成外部 CLI 的启动参数；关掉后外部 CLI 保持自身行为 |
+
+> [!IMPORTANT]
+> **「完全允许」与「连高危命令也放行」是两个开关，必须都要打开才是真的「一次都不问」。**
+> 只开 `mode=full` 时，高危命令仍会单独确认——这是刻意的安全边界。
+> 界面会就此给出明确提示，而不是让用户以为设置没生效。
+
+#### 5.14.2 各 CLI 的参数映射（实测 `--help`，2026-11-21）
+
+| Agent | 完全允许 | 自动 / 接受编辑 | 计划（只读） |
+| :--- | :--- | :--- | :--- |
+| claude-code | `--permission-mode bypassPermissions` | `--permission-mode acceptEdits` | `--permission-mode plan` |
+| codex | `--dangerously-bypass-approvals-and-sandbox` | `--sandbox workspace-write` | — |
+| gemini-cli / antigravity-key | `--approval-mode yolo` | `--approval-mode auto_edit` | `--approval-mode plan` |
+| kimi-code | `--auto` | `--yolo` | — |
+| hermes | `--yolo --accept-hooks` | `--accept-hooks` | — |
+| opencode / pi / openclaw / minimax-code / dsh / grok | — | — | — |
+
+> [!WARNING]
+> **kimi 的两档语义与其它 CLI 相反**：它的 `--yolo` 是「Ask When Needed」
+> （常规自动、危险仍问），`--auto` 才是「Never Ask」（从不打断）。
+> 照别的 CLI 习惯把 `--yolo` 当全放行，就会得到「设了完全允许却还在问」。
+> 这张表来自真实 `--help`，修改前请重新核对——参数写错会让 CLI 因未知 flag 直接退出。
+
+> [!NOTE]
+> 最后一行那 6 个 CLI 的 `--help` 里没有任何「跳过确认」的启动参数
+> （opencode 走 `opencode.json`、pi/openclaw 走各自的 trust 机制）。
+> 面板不会替它们猜参数，界面会如实标注「该 CLI 未提供跳过确认的启动参数」。
+
+#### 5.14.3 不覆盖用户的显式选择
+
+- 用户已在 Agent 的「参数」里写了同类 flag → 不重复追加（重复 flag 有的 CLI 会报错）。
+- 用户写了相反意图（如 claude 的 `--permission-mode manual`）→ 完全不干预。
+- 自定义 Agent（不在上表）→ 一个参数都不加。
+
+### 5.15 巡检（「监察史」）配置（v2.8）
+
+```json
+{
+  "inspector": {
+    "enabled": true,
+    "intervalMinutes": 10,
+    "lookbackMinutes": 10,
+    "agentId": "",
+    "autoFix": false,
+    "notify": true
+  }
+}
+```
+
+| 字段 | 说明 |
+| :--- | :--- |
+| `enabled` | 默认 `true`；旧配置按结构版本 **v9** 一次性补齐 |
+| `intervalMinutes` | 默认 **10**；范围 1~1440；改后立即重新排程 |
+| `lookbackMinutes` | 回看窗口，默认等于周期 |
+| `agentId` | 承担巡检的 Agent；空 = `defaultAgentId`（内置 fusion） |
+| `autoFix` | 默认 `false`；开启后**只**做模型/提供方重新校准（不安装/不升级/不杀进程） |
+| `notify` | 写审计 `inspector.run`，默认 `true` |
+
+巡检项（全部确定性，不调用模型）：
+
+| 类别 | 判定 | 严重度 |
+| :--- | :--- | :--- |
+| 终端异常退出 | `status=exited` 且退出码 ≠ 0 | high |
+| 会话无进展 | 忙碌时长 > 周期 × 3 | mid |
+| 轮次中断 / 空输出 | `session_turns.status=interrupted` 或 `done` 但 answer 为空 | mid |
+| 审计失败 | 回看窗口内 `result=fail` | mid |
+| Agent 未安装 | 命令不在 PATH | info |
+| 无启用提供方 | 所有模型请求必失败 | high |
+| 注入全关 | 会话保持与规则都关闭 | info |
+
+接口：`GET /api/inspector`、`POST /api/inspector/run`、`POST /api/inspector/settings`。
+
+排错：
+
+| 现象 | 排查 |
+| :--- | :--- |
+| 巡检一直没有结果 | 定时巡检**首次要等一个周期**（避免刚启动时空数据误报）；点「立即巡检」可立刻看 |
+| 改周期没生效 | 保存会调用 `ApplyInspector()` 重建 timer；若仍无变化，看 `/api/inspector` 的 `nextRun` |
+| 巡检把「未安装」报成问题 | 不会——未安装是 `info`，不计入不健康。若看到 high，说明是「曾可用后消失」 |
+| 想让它自动修 | 打开 `autoFix`（只校准模型/提供方，其余仍要人工） |
+
+### 5.16 核验与自检脚本（v2.9）
+
+这几个脚本不是测试的替代品，而是**「现在这一份代码到底行不行」的现场体检**。
+一行命令、几秒钟，输出可判定的结论。
+
+| 脚本 | 用途 | 何时用 |
+| :--- | :--- | :--- |
+| `node scripts/verify-features.mjs` | 按 FR 组织 45 项，调真实 API 判定可用性 | 升级后、交付前 |
+| `node scripts/contract-audit.mjs` | 31 项接口契约（集合非 null、错误可读） | 改了任何 handler 之后 |
+| `node scripts/doc-numbers.mjs --check` | 文档数字 ↔ 代码真实数字 | 改了 Agent/工具/命令数量后 |
+| `node scripts/run-all-e2e.mjs [关键字]` | 串行跑全部 E2E 并汇总 | 只想跑 E2E（不跑单测/构建） |
+| `go run ./scripts/perf-probe .` | 真实规模性能探针 | 怀疑「卡」的时候 |
+
+> [!TIP]
+> 三个核验脚本都会**先登录**（默认 `admin` / `Admin123`，可用 `FA_PASSWORD` 覆盖），
+> 因此服务必须已在运行。它们只读，不修改配置（`doc-numbers` 完全不碰服务）。
+
+排错增补：
+
+| 现象 | 原因与处置 |
+| :--- | :--- |
+| 界面一直转圈 | 已内置超时（普通 20s / 长任务 180s / 文件预览 15s）。看到「请求超时」说明后端卡住 → 看服务日志；看到「无法连接后端」说明进程没了 → 重启 |
+| 目录树很卡 / 只显示部分 | 单目录超过 1200 项会截断，顶部显示「共 N 项（已截断）」；用搜索框缩小范围 |
+| 配置改坏想回滚 | `config/config.json.bak` 是上一次保存的版本；拷回即可（`.bak` 只在内容变化时刷新） |
+| 改了配置但没生效 | 检查是否有 `.tmp` 残留（原子写的中间文件）；正常情况下不该有 |
+
+### 5.17 交付前的文档核对（v3.5.0）
+
+文档会「静默损坏」：编号被吞、小节错序、矩阵映射到不存在的测试——Markdown 照样渲染，
+测试照样全绿。所以交付前必须跑一条命令：
+
+```bash
+node scripts/audit-requirements.mjs --check
+```
+
+| 检查项 | 失败意味着 |
+| :--- | :--- |
+| §7 小节编号 | 有重复 / 跳号 / 顺序倒挂 / 版本号倒挂 → 读者按版本找不到 |
+| 验收项编号 | 有缺号（作废区间 `85~88`、`114~117` 除外）→ 有验收项被误删 |
+| 验收项归属 | 有编号游离在任何 `### 7.x` 之外 → 条目被插到了错误位置 |
+| 矩阵覆盖 | 有有效验收项没有映射行 → 「测了什么」说不清 |
+| 悬空引用 | 矩阵引用了不存在的编号 → 文档自相矛盾 |
+
+#### 一键测试的步骤顺序（为什么核对排在前面）
+
+| 步骤 | 内容 | 大约耗时 |
+| :--- | :--- | :--- |
+| 0a | `check-test-entry.mjs` 入口结构（ASCII / 括号 / 引用存在） | 1 s |
+| 0b | `doc-numbers.mjs` 文档硬数字（13 Agent / 19 工具 / 90 项） | 3 s |
+| **0c** | **`audit-requirements.mjs` 需求结构 + 矩阵覆盖 + 反向引用** | **1 s** |
+| **0d** | **`self-test-audit.mjs` 核对脚本自检（六类注入缺陷必须都被抓到）** | **1 s** |
+| **0e** | **`verify-prompt-doc.mjs` 提示词模板的事实核对（实战对照表 vs 需求文档）** | **1 s** |
+| **0f** | **`check-vue-template-refs.mjs` Vue 模板引用（模板调用的函数必须已定义）** | **1 s** |
+| 1 | `go vet ./...` | 5 s |
+| 2 | `go test ./...` | 30 s |
+| 3-4 | Vitest + 前端构建 | 8 s |
+| 5 | E2E 全套 45 个（需服务在跑） | 10~20 min |
+
+> **v3.6.0 新增一步 `cd web && node e2e/tree-v36.mjs`（排 `tree-suite.mjs` 之后）**。
+> 它自带造树（`%TEMP%` 下现建 4 层），所以「第 4 层能不能展开」不依赖本项目目录有多深；
+> 只靠 `tree-suite.mjs` 是不够的——那个套件跑在本项目上，恰好只有两层目录时
+> 「深一层的代码没写」也不会失败。**测试对象的形状不能恰好掩盖被测缺陷。**
+
+> **0d 为什么必要**：核对脚本自己写错时会永远输出「通过」，那比没有脚本更糟。
+> 自检在临时副本上注入六类缺陷（缺号 / 小节重复 / 版本倒挂 / 漏映射 / 悬空编号 /
+> 假文件引用），每一类都必须被拦下。开发过程中这一步真的抓到两个 bug：
+> ① 悬空编号用 `[min,max]` 过滤导致 999 检不出；② 脚本没检查引用文件是否存在。
+>
+> **0e 为什么必要**：《提示词·系统工程模板》的说服力全在「实战对照表」——
+> 如果它把版本号写错或引用了不存在的文件，就从「经验」变成「故事」，
+> 读者照着学会学到错的。所以它的 6 条事实（版本号 / FR 编号 / 文件路径）
+> 都要与需求文档对账。
+
+> 核对放在最前面的理由：**文档结构不对时，跑 20 分钟 E2E 是浪费**。
+> 而且这类问题最容易在「最后一次改文档」时引入（本轮的 127~137 就是改文档时丢的）。
+
+#### 忘记管理员密码时的自救流程
+
+```bash
+fusionagent reset-password                       # 重置 admin 为 Admin123，解绑动态码，踢掉旧会话
+fusionagent reset-password -user admin -password 'Xxx12345' -data data
+```
+
+| 行为 | 说明 |
+| :--- | :--- |
+| 密码 ≥ 8 位 | 否则拒绝（退出码 2），不会把弱密码写进库 |
+| 账号必须存在 | 不存在则报错（退出码 1），**不会**静默创建 |
+| 解除停用 | `disabled` 清零（否则重置了也登不进） |
+| 撤销旧会话 | 所有 `auth_sessions` 立即失效 |
+| 解绑动态码 | 默认同时清 `totp_secret` 与恢复码（`-reset-totp=false` 可保留） |
+| 要求下次改密 | 默认 `-require-change=true` |
+
+已被 `cmd/server/reset_password_test.go` 的 6 项断言覆盖（改库而不是改内存、撤销会话、
+清 TOTP、可保留 TOTP、拒短密码、拒未知账号）。
+
+#### 发布前的最小检查清单
+
+```
+[ ] node scripts/check-test-entry.mjs
+[ ] node scripts/doc-numbers.mjs --check
+[ ] node scripts/audit-requirements.mjs --check     ← v3.5.0 新增
+[ ] node scripts/self-test-audit.mjs                ← v3.5.0 新增（核对脚本自检）
+[ ] node scripts/verify-prompt-doc.mjs              ← v3.5.0 新增（模板事实核对）
+[ ] node scripts/check-vue-template-refs.mjs        ← v3.6.1 新增（模板引用静态门禁）
+[ ] node scripts/check-doc-hygiene.mjs --check      ← 2026-11-24 新增（编号唯一/无控制字符/换行统一）
+[ ] node scripts/self-test-hygiene.mjs              ← 2026-11-24 新增（卫生检查器自检：四类注入）
+[ ] go vet ./... && go test ./... -count=1
+[ ] npx vitest run && npx vite build
+[ ] 文档指纹：powershell -NoProfile -File _META/tools/docfp.ps1 -Check docs/*.md README.md
+    （通配符由脚本自己展开；2026-11-24 前这条命令在 -File 下根本跑不通）
+[ ] md2html 重新生成（docs/*.md → .txt/.html）
+```
+
+---
+
+## 6. 界面操作指南
+
+### 6.1 工作台
+1. **工作区（侧栏第一行）**：显示当前工作区名称与数量。
+   - `＋` 添加：**弹出可视化目录选择器**，可逐层浏览（双击进入 / 上级 / 面包屑 / 粘贴路径直达 / 快捷位置），支持**弹窗内新建文件夹**，选中后自动填名称 → 「确定」即创建并切换。
+   - 点选择器 → 下拉列表 → 点目标工作区即切换（当前目录重置为该工作区根）。
+   - hover 列表项出现 `×` → 确认后移除（**不删除磁盘文件**）。
+   - 首次使用会自动把默认目录登记为第一个工作区；刷新后回到上次工作区。
+2. **侧栏可收起**：点 `«` 收起为工具轨（展开/工作区/上级/刷新/搜索/开终端），状态会记住。
+3. **树根**：顶部 `📂 目录名` 是当前目录，不是列表项；右侧 `↻` 刷新它。
+4. **逐层展开**：点目录行前的 `▸` 展开子目录（按需加载），`▾` 折叠；子层自动缩进。
+5. **搜索**：顶部搜索框输入即搜，会自动扫描两层，能搜到未展开的深层目录；命中词高亮，`Esc` 清空。
+6. **最近访问 / 已绑定目录**：两个可折叠分组；「清空」可重置最近访问。
+7. **绑定**：底部绑定条显示当前状态（灰点=未绑定，绿点=已绑定）。点击展开选择 Agent 与模型 → 「绑定到当前目录」。
+8. 需要普通命令行时，Agent 选 **💻 纯 Shell（不启动 Agent）**。
+9. 点「▶ 在此打开终端」新建 Tab。
+10. **键盘**：`↑/↓` 在可见序列中移动（含已展开子层），`→` 展开、`←` 折叠/返上级，`Enter` 开终端。
+11. **右键目录**：在此打开终端 / 绑定当前选择 / 复制路径 / 设为当前目录。
+12. Tab 操作：单击切换、双击重命名、右键菜单（重命名/重启/复制/关闭其他/关闭）。
+13. 快捷键：`Ctrl+T` 新建、`Ctrl+W` 关闭（终端内同样有效）。
+14. 顶部显示「运行中/总数」，可一键「清理 N」回收已退出 Tab。
+15. **终端全屏**：工具条点「⤢ 全屏」后终端铺满整个视口（目录树与顶栏让位），按钮变为「⤡ 退出全屏」；
+    `Esc` 或 `Ctrl+Shift+F` 退出。切换后终端会自动重新排版，不会出现半屏。
+    （这是布局级全屏，不调用浏览器 Fullscreen API，因此在受管/嵌入环境也一定可用。）
+16. 进程退出时底部出现提示条，可重新启动 / 清屏 / 复制输出。
+
+### 6.2 模型网关（四页签）
+| 页签 | 用途 |
+| :--- | :--- |
+| 概览 | 模式、默认提供方、本地地址、令牌、注入开关；KPI 与统计 |
+| 提供方 | 卡片式增删改；每张卡有启用开关、协议/鉴权/Key 状态、单条「测试」 |
+| 路由映射 | Agent → 提供方 / 模型（per-agent 模式生效） |
+| 诊断与示例 | 全部连通性自检、接入示例（可复制） |
+
+修改后标签栏出现「● 有未保存的修改」，点右上「保存配置」生效。
+
+### 6.3 Agent 管理
+
+- 顶部 KPI：内置 / 自定义 / 命令可用 / 未安装 / **默认 Agent**。
+- 「全部检测」并行检查 PATH；未安装会在列表与绑定下拉中标注。
+- **「检查更新」**：逐个跑 `<cmd> --version`，识别安装来源（mise / npm / winget / scoop / brew / builtin），列表显示版本号与来源徽标。
+- **操作列按钮**：
+  | 按钮 | 作用 | 何时用 |
+  | :--- | :--- | :--- |
+  | 编辑 | 改名称/命令/参数/模型/提供方 | 常规配置 |
+  | **诊断** | 六项体检：命令 / 版本 / 提供方 / 配置 / 网关 / 实测问答 | 「某个 Agent 用不了」时先点这个 |
+  | **🔧 修复** | 自动：校准模型 → 重写配置 → 缺失时安装 → **按需**升级 → 深度复测 | 诊断出现红项时 |
+  | **⤒ 升级** | 执行官方升级命令并对比前后版本 | 想用最新版时 |
+  | 配置 | 查看/写入该工具指向面板的配置 | 想手动核对时 |
+  | 设为默认 | 新建终端优先用它 | 换主用 Agent |
+- 支持搜索；内置可编辑不可删；自定义可增删。
+- **ID 规则**：可手填（仅字母/数字/`-`/`_`）；留空则按名称自动生成并显示预览。纯中文名会生成 `agent-xxxxx`，不会失败。
+- **编辑已有 Agent 时 ID 不可改**（避免目录绑定失效），界面已标注「不可改」。
+
+### 6.5 内置 Fusion Agent（无需安装，v2.5 吸收 Antigravity CLI 1.5.10）
+
+```bash
+fusionagent agent                          # 交互式 REPL
+fusionagent agent -p "解释这个仓库的架构"     # 一次性
+fusionagent agent -c                        # 续接最近会话
+fusionagent agent --conversation <id>       # 按 ID 续接
+fusionagent agent --mode plan               # default|accept-edits|auto|plan|yolo
+fusionagent agent --model qhbig/deepseek-v4-flash --dir D:/proj
+fusionagent agent --add-dir D:/shared       # 额外允许目录（可重复）
+fusionagent agent --sandbox                 # 禁读 ~/.config / AppData\\Roaming 等
+fusionagent agent --dangerously-skip-permissions
+fusionagent agent --output-format json -p "总结这个仓库"
+fusionagent agent --exec=false              # 禁止执行 shell
+```
+
+REPL 内斜杠命令：
+
+| 命令 | 说明 |
+| :--- | :--- |
+| `/help` | 帮助（全部命令） |
+| `/model [name]` | 查看（列出全部 provider/model）/ 切换模型 |
+| `/mode [mode]` | 切换执行模式（default / accept-edits / auto / plan / yolo） |
+| `/dir [path]` · `/add-dir <path>` | 切换工作目录 · 追加允许目录 |
+| `/session list\|new\|resume <id>\|rename <标题>\|delete <id>\|fork\|export` | 会话管理 |
+| `/compact [保留条数]` | 压缩上下文（不切断工具链） |
+| `/checkpoint [标签]` · `/rewind [序号]` | 打检查点 · 回退 |
+| `/clear` | 清空当前上下文 |
+| `/todo` · `/tasks` · `/kill <id>` | 任务清单 · 后台任务 · 终止任务 |
+| `/skills` · `/mcp` | 可用技能 · MCP 服务状态 |
+| `/config` · `/effort` · `/max-turns` · `/sandbox` | 查看设置 · 推理强度 · 轮次上限 · 沙箱开关 |
+| `/allow` · `/deny` | 查看/添加放行与禁止规则 |
+| `/status` · `/export [md\|json]` | 会话统计 · 导出（md 落盘到 `.fusion/exports/`） |
+| `/repair <agentId>` | **让面板修复指定 Agent**（等价于点「🔧 修复」） |
+| `/exit` | 退出 |
+
+其它输入形式：`@文件` 附带文件内容；`!命令` 直接执行 shell；行尾 `\` 续行；网页端 `Esc` 中断当前回复。
+
+工具集（19 类）：`read_file` / `write_file` / `edit_file` / `multi_edit` / `apply_patch` / `list_dir` / `glob` /
+`grep` / `run_command` / `task_list` / `task_output` / `task_kill` / `todo_write` / `todo_read` /
+`skill_list` / `skill_view` / `web_fetch` / `web_search` / `task_agent`（子代理）。
+
+安全边界：文件操作限制在工作目录（`--add-dir` 可扩充）；覆盖前写 `.bak`；`--exec=false` 禁用命令执行；
+沙箱禁读 `~/.config`、`XDG_CONFIG_HOME`、`AppData\\Roaming`、`.git-credentials`；高危命令即使 `yolo` 也需确认。
+
+### 6.5c 工具面板（v2.7.1）
+
+对话页底部「🛠 工具」折叠条：
+
+- 列出当前会话可见的全部工具（内置 19 类 + 已连接的 MCP 工具），显示说明与参数（必填带 `*`）。
+- 顶部输入框可按名称/说明筛选。
+- 「插入」把 `请调用工具 <name>，参数：…` 模板写进输入框；点参数名插入 `<参数>=`。
+
+> 这里**刻意不提供**「点一下直接执行」：手动执行会绕过权限确认与模型上下文，
+> 属于在安全边界上开口子。要执行工具，让模型调用（有确认卡片），或直接在终端敲命令。
+
+### 6.5d 技能（v2.7.1）
+
+底部「🧩 技能」折叠条列出项目/用户/插件来源的技能，右上「📥 导入技能」打开导入面板
+（详见 §5.12）。导入后列表自动刷新。
+
+### 6.5e 右侧文件预览（v3.0.0）
+
+工作台右侧面板（详见 §5.13）。**语义是「右侧浏览左侧选中的文件」**，不是终端镜像。
+
+1. 左侧目录树 →「文件」分组 → 点任意文件；右侧立即显示该文件内容。
+2. md 可在「渲染 / 源码」之间切换；txt 与代码是等宽、不折行（长行横滚，或开「适应宽度」缩字号）。
+3. csv / xlsx 渲染成表格：列标 A/B/C…AA、首行加粗、单元格不折行；xlsx 多表可切页。
+4. docx 渲染标题 / 段落 / 表格；图片直接显示。
+5. `.doc / .xls / .ppt / .pdf` 显示原因 + 「外部打开」按钮（不产生乱码）。
+6. 面板宽度可拖拽（双击恢复默认）、可一键加宽、可收成竖向工具轨；宽度与选中文件都持久化。
+
+> [!TIP]
+> 「文件」分组的图标能一眼区分能不能预览：📝 md、📄 文本、📜 代码、📊 表格、📘 Word、
+> 🖼 图片、📎 旧格式（需外部打开）、⚙ 二进制。
+
+#### 与 v2.8「终端预览」的关系（为什么推翻）
+
+v2.8~v2.9.1 这里显示的是**终端输出**（还为此实现了 VT 屏幕回放）。
+用户第三次指出：「右侧浏览左侧的 md|txt|excel|word 等格式的，不是实时展示左侧内容」。
+终端输出已由终端本身承载，再镜像一份既冗余又与「看文件」抢同一个面板，故整体移除。
+VT 回放模块（`internal/terminal/vt.go`）保留，仍服务「导出终端输出」（§6.6），
+其技术结论（真实 cols/rows、交替屏、CJK 双宽）在导出路径上依然有效。
+
+### 6.5f Agent 生成的文件（v3.2.0）
+
+左侧「文件」之下新增「**Agent 生成**」分组：它列的是**Agent 写出来的文件**（可跨子目录、
+可被覆盖），点一下右侧就预览——与「文件」分组同一套预览行为，区别只在数据来源。
+
+#### 数据从哪来
+
+| 来源 | 触发 | 标签 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `builtin` | 内置 Agent 工具成功写文件（`write_file` / `edit_file` / `multi_edit` / `apply_patch`） | 工具名（绿 = 新建，橙 = 修改） | 面板能看到工具调用，信息最准（含会话 ID） |
+| `scan` | 点「扫描」，按修改时间扫描当前目录 | 扫描 | 外部 CLI 在终端里写文件时面板收不到工具调用，这是兜底 |
+
+#### 台账与接口
+
+- 台账文件：**`~/.fusion/artifacts.json`**（`FUSION_HOME` 可改根目录），上限 **300** 条，
+  超出按时间淘汰最旧；同一路径只保留一行。
+- `GET /api/artifacts?dir=&limit=`：列出条目。`dir` 为空 = 全部目录（**不会**退化成工作目录）。
+- `GET /api/artifacts/scan?dir=&minutes=`（或 POST）：扫描并入账。`minutes` 默认 120，
+  上限 7 天；深度 ≤ 3，跳过 `.git` / `node_modules` / `dist` / `build` / `venv` / `__pycache__`
+  与所有以 `.` 开头的目录；单次结果上限 200。
+- `POST /api/artifacts/clear {dir?}`：**只清索引，不删磁盘文件**。确认框里明确写了这一点。
+
+#### 刷新时机
+
+写入工具结束事件、窗口重新获得焦点、10 秒轮询（仅分组展开且页面可见）、
+每轮对话结束兜底一次。四条路径共用同一个「正在进行就合并」的节流，不会打四份请求。
+
+#### 排错
+
+| 现象 | 原因 | 处理 |
+| :--- | :--- | :--- |
+| 内置 Agent 写了文件，列表没出现 | 工具失败被拒（权限 / 越界），按设计不入账 | 看对话里的工具结果；或点「扫描」（它按 mtime 发现文件） |
+| 外部 CLI 写了文件，列表没出现 | 面板看不到终端里的工具调用 | 点「扫描」（默认看 2 小时内）；更早的文件把 `minutes` 调大 |
+| 列表里出现自己手工改的文件 | 扫描是启发式的，只看修改时间 | 那是 `scan` 标签的已知取舍；清空列表即可，文件不会被动 |
+| 覆盖预览中的文件后右侧没变 | 旧版只看路径变化 | v3.2.0 已修（`fileVersion` 计数 + 生成物事件）；若仍复现请检查浏览器缓存 |
+| 点「清空」后文件不见了 | 不应发生 | 清空只删台账条目；文件消失请查审计 `artifacts.clear` 与磁盘操作记录 |
+
+### 6.5g 打开方式与所在目录文件树（v3.3.0）
+
+预览面板现在能「对文件做事」：选应用打开、刷新、在所在目录里换文件、右键六项、浮窗。
+
+#### 打开方式：候选从哪来
+
+| 来源 | 取法 | 说明 |
+| :--- | :--- | :--- |
+| `builtin` | 固定首项「系统默认应用」 | 走操作系统 MIME 关联 |
+| `registry` | `reg query HKCU\...\FileExts\<ext>\OpenWithList`、`HKCR\Applications\<exe>\shell\open\command` | 用户机器上真的注册过的程序（右键「打开方式」里那些） |
+| `path` | `LookPath` + 常见安装路径探测 | VS Code / Cursor / Notepad++ / Sublime / Typora / 记事本 / 画图 / Word / Excel / PowerPoint / WPS / SumatraPDF / Edge / Chrome / Firefox / Windows Terminal |
+
+候选按扩展名缓存 **60 秒**（每次点文件都读注册表会让侧栏明显变慢）。
+未安装的条目**照样返回**（`available=false`, `note="未检测到安装"`），前端置灰并说明原因。
+
+#### 安全边界（重要）
+
+- `GET /api/file/open-with` 返回的每一项**不含** `command`（可执行路径不下发）。
+- `POST /api/file/open {path, appId}` 只接受上述候选的 `id`；传路径（如
+  `C:\Windows\System32\calc.exe`）返回 **400** 并列出可用 id。
+- 启动不拼 shell：Windows 普通 exe 用「exe + path」两个独立参数；
+  `.cmd/.bat` 经 `cmd /c` 且整条命令行加引号；均 `HideWindow`（不闪黑框）。
+
+#### 其余三个接口
+
+| 接口 | 用途 | 注意 |
+| :--- | :--- | :--- |
+| `GET /api/file/tree?dir=&all=` | 预览面板的一层目录（目录 + 文件，目录在前） | 单层上限 1200；隐藏项随 `all=1` |
+| `POST /api/file/reveal {path}` | 在文件管理器里**选中**该文件 | Windows `explorer /select,`；macOS `open -R`；Linux 退回打开目录 |
+| `GET /api/file/download?path=` | 另存为 | `attachment` + `filename*=UTF-8''` + `nosniff` |
+
+三个接口都走 `resolveAllowed`：能看到文件的范围与其它接口一致，不因「只是列目录」放宽。
+
+#### 排错
+
+| 现象 | 原因 | 处理 |
+| :--- | :--- | :--- |
+| 下拉里只有「系统默认应用」 | 该扩展名没注册「打开方式」，且常见应用都没探测到 | 正常；用默认应用即可。装了软件后点 ↻ 重取候选（有 60 秒缓存） |
+| 选项显示「（未安装）」且不可选 | 探测规则命中但路径不存在 | 装到默认位置，或用系统默认打开 |
+| 选完点「打开」报「未知的打开方式」 | 候选缓存已过期（例如刚卸载） | 点 ↻ 重新取候选 |
+| 「在文件夹显示」只打开了目录、没选中文件 | Linux 没有统一的「选中」语义 | 平台限制，已如实退回打开目录 |
+| 文件树的根不是当前文件所在目录 | 用户显式设过「文件树根目录」 | 点到根之外的文件会自动解除；或右键根节点重设 |
+| 右键菜单被窗口边缘裁掉 | 旧版坐标未收敛 | v3.3.0 已按视口收敛；若仍复现请反馈窗口尺寸 |
+
+### 6.5h 全部同意（v3.4.0）
+
+对话页的「⚡ 全部同意」是**会话级**放行：打开后常规操作不再逐个询问。
+
+#### 与另外两处权限设置的分工
+
+| 位置 | 作用范围 | 持久 | 用途 |
+| :--- | :--- | :--- | :--- |
+| 「⚡ 全部同意」（对话页） | 仅当前会话（内存） | ❌ | 这次任务别打断我 |
+| 安全设置 → Agent 权限（`config.permissions`） | 全局默认策略（含终端里的外部 CLI） | ✅ | 「我这个环境就别反复问」 |
+| Agent 参数 / 配置文件 | 单次启动参数 | 取决于配置 | 特殊场景 |
+
+#### 两个开关，不是一键擦盘
+
+| 状态 | 常规操作（改文件 / 跑测试） | 高危命令（`rm -rf /`、`format`、`curl\|sh`） |
+| :--- | :--- | :--- |
+| 关闭（默认） | 逐个确认 | 逐个确认 |
+| ⚡ 全部同意 | **不再询问** | **仍然询问** |
+| 连高危也放行 | 不再询问 | 不再询问 |
+
+关闭「全部同意」时「连高危也放行」会一起归零——避免「以为关了其实还在静默」。
+
+#### 边界（不会因为「全部同意」而改变）
+
+- `deny` 规则仍然最高优先（显式禁止的命令照样拒绝）。
+- **计划模式仍然只读**：想让它动手，要切 `/mode accept-edits`。
+- 拒绝一次确认不会打开开关。
+
+#### 接口
+
+```http
+GET  /api/agent/permissions?sessionId=      → {permission:{allowAll, allowAllDanger, fullySilent, warning, mode}}
+POST /api/agent/permissions {sessionId, allowAll, allowAllDanger}
+POST /api/agent/approve {sessionId, id, allow, remember, allowAll, allowAllDanger}
+```
+
+#### 排错
+
+| 现象 | 原因 | 处理 |
+| :--- | :--- | :--- |
+| 点了「全部同意」，下一轮还在问 | 打开的是另一个会话（会话级状态不共享） | 看顶栏是否显示「✅ 已全部同意」；或在当前会话再点一次 |
+| 全部同意后仍在问某条命令 | 命中了高危规则 | 这是设计；确需放行点「连高危也放行」 |
+| 全部同意后写文件仍被拒 | 处于计划模式（只读） | 切 `/mode accept-edits` |
+| 刷新页面后按钮变回「全部同意」 | 会话已被回收（服务重启 / 会话超时） | 属于预期：开关是内存态，不是持久策略 |
+| 想让外部 CLI 也不再问 | 会话开关只管网页对话 | 在「安全设置 → Agent 权限」设全局策略 |
+
+### 6.6 终端输出导出
+
+右键 Tab →「导出输出…」/「导出全部终端…」，或工具条「⤓ 导出」。
+- 格式：**Markdown**（YAML front-matter + 每终端一节代码块 + 内容指纹）/ **纯文本** / **JSON**。
+- 落盘到 `exports/`（`config.exportsDir` 可改），文件名 `YYYYMMDD-HHMMSS-<name>.<ext>`。
+- 同时触发浏览器下载一份；后端不可用时退化为纯前端生成。
+
+### 6.7 审计 / 会话
+
+「审计 / 会话」页三个页签：
+
+| 页签 | 内容 |
+| :--- | :--- |
+| 审计日志 | 动作/目标/明细/操作者/来源/结果；可按动作、结果、关键词筛选，分页，导出 CSV，清理 30 天前 |
+| 会话历史 | Agent/模型/目录/起止时间/时长/退出码/输出量，可按 Agent 与关键词筛选 |
+| 系统状态 | 版本与 commit、运行时长、数据库（schema 版本 / 体积 / 表计数）、就绪检查明细 |
+
+### 6.4 首次引导
+新访客会看到三步引导（选目录 → 绑定 → 开终端），可「去配置网关」或关闭；关闭后不再出现。
+
+---
+
+## 7. 网关接口
+
+| 入口 | 路径 |
+| :--- | :--- |
+| OpenAI chat | `/v1/chat/completions` |
+| OpenAI Responses | `/v1/responses` |
+| Anthropic | `/v1/messages` |
+| Gemini 原生 | `/v1beta/models/{model}:generateContent`、`:streamGenerateContent` |
+| 模型列表 | `/v1/models`、`/v1beta/models` |
+| 前缀兼容 | `/anthropic/v1/*`、`/openai/v1/*` |
+
+令牌可放在 `Authorization: Bearer`、`x-api-key`、`x-goog-api-key`、`?token=`、`?key=`。
+
+---
+
+## 8. 九款工具接入片段
+
+> 各工具配置位置不同，环境变量并非通用。以下为实测可用配置。
+
+**Claude Code** — `~/.claude/settings.json`（或 `CLAUDE_CONFIG_DIR`）
+```json
+{ "env": {
+  "ANTHROPIC_BASE_URL": "http://127.0.0.1:8890",
+  "ANTHROPIC_AUTH_TOKEN": "fusion-local",
+  "ANTHROPIC_MODEL": "deepseek-v4-flash",
+  "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-v4-flash",
+  "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-v4-flash",
+  "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-v4-flash"
+} }
+```
+
+**Codex** — `~/.codex/config.toml`
+```toml
+model = "deepseek-v4-flash"
+model_provider = "fusion"
+[model_providers.fusion]
+name = "FusionAgent Gateway"
+base_url = "http://127.0.0.1:8890/v1"
+wire_api = "responses"
+env_key = "OPENAI_API_KEY"
+```
+
+**Gemini CLI** — 环境变量 `GEMINI_API_KEY=fusion-local`、`GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8890`；
+`~/.gemini/settings.json`：`{"security":{"auth":{"selectedType":"gemini-api-key"}}}`；首次需 `--skip-trust`。
+
+**Pi** — `~/.pi/agent/models.json` 增加 fusion provider（`api: openai-completions`），运行时 `--provider fusion`。
+
+**Kimi Code** — `~/.kimi-code/config.toml` 增加 `[providers.fusion]`（type=openai、base_url、api_key）与 `[models.fusion]`。
+
+**Hermes** — `%LOCALAPPDATA%\hermes\config.yaml` 的 `model:` 段设 `provider: custom`、`base_url`、`api_key`、`api_mode: chat_completions`；面板参数需 `--tui`。
+
+**DeepSeek Harness (dsh)** — `DEEPSEEK_BASE_URL=http://127.0.0.1:8890/anthropic`、`ANTHROPIC_AUTH_TOKEN=fusion-local`；`dsh --profile headless "<任务>"`。面板内置参数为 `--profile web --no-open --port 0`。
+
+**OpenCode** — `~/.config/opencode/opencode.json` 增加 fusion provider（`@ai-sdk/openai-compatible`），`"model": "fusion/deepseek-v4-flash"`。
+
+**OpenClaw** — `~/.openclaw/openclaw.json` 增加 fusion provider 与 `agents.defaults.model.primary`；运行 `openclaw agent --local --message "..."`。
+
+---
+
+## 9. 平台差异
+
+- **Windows**：默认 `cmd.exe`；`.cmd/.bat` 垫片经 `cmd.exe /c` 启动。
+- **Linux/macOS**：默认 `/bin/bash`；需 `/dev/ptmx`。
+- WSL 中 `exec.LookPath` 能找到 Windows `cmd.exe`，**平台判定必须用 `runtime.GOOS`**。
+
+---
+
+## 10. 反向代理（可选）
+
+```nginx
+server {
+    listen 80;
+    server_name fusion.example.com;
+    location / {
+        proxy_pass http://127.0.0.1:8890;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
+}
+```
+终端依赖 WebSocket（须转发 Upgrade）；网关流式必须关闭缓冲。
+
+---
+
+## 11. 安全
+
+- 默认仅 `127.0.0.1:8890`；局域网请显式改 `listen` 并配合反代鉴权。
+- 面板无登录体系，**不要直接暴露公网**。
+- `/v1/*` 建议保持 `token` 非空。
+- 终端可执行本机任意命令，属高权限能力。
+- API Key 明文存 `config.json`，Linux 建议 `chmod 600`。
+
+---
+
+## 12. 常见问题
+
+| 现象 | 处理 |
+| :--- | :--- |
+| 打开终端提示「创建伪终端失败」 | Windows 需 10 1809+；Linux 检查 `/dev/ptmx` |
+| 提示「未找到命令 xxx」 | Agent 未装或不在 PATH；到「Agent 管理」检测 |
+| 想跑普通命令但只有 Agent | 绑定区选「💻 纯 Shell」 |
+| `Ctrl+T` 没反应 | 确认版本为 v1.4+（已修复终端内快捷键） |
+| 重连一直转圈 | 状态条可点「立即重试」；检查服务是否存活 |
+| 网关 401 | 未带令牌；支持 Bearer / x-api-key / x-goog-api-key / ?token / ?key |
+| 网关 403 `Request not allowed` | 上游鉴权方式不符：把 `authStyle` 改为 `bearer` 或 `both` |
+| 模型 404 | `models` 填上游真实模型；仅一个时会自动映射 |
+| Codex 报 503 且指向别的端口 | 改 `~/.codex/config.toml` 的 `base_url`，`wire_api="responses"` |
+| Gemini `Invalid model format` | 该版本走原生协议，需经面板 `/v1beta` 桥接；**确认是从面板启动**（不要手工在外部终端跑），并检查 `GOOGLE_GEMINI_BASE_URL` 是否被系统里别家网关占用 |
+| Gemini 报 `Expected "providerId:apiModelId"` | 这是**外部网关**（常见 Cherry 的 23333）的错误，说明 Gemini 没走本面板。从面板打开终端即可（面板会覆盖该变量）；旧版本请升级 |
+| Gemini 横幅模型名不是配置的模型 | 确认提供方为 `enabled=true` 且只有一个模型（会自动映射）；v1.4.1+ 会先回落到实际启用的提供方再映射 |
+| dsh `HTTP_404` | 网关已支持 `/anthropic` 前缀；确认版本 |
+| 无法确认是否走网关 | 看「网关调用统计」或 `GET /api/gateway/stats` |
+| E2E 报端口拒绝 | 先启动服务；或 `SKIP_E2E=1` |
+| E2E 报找不到浏览器 | `cd web && npx playwright install chromium` |
+| 右侧预览下载不了/点文件没反应 | 确认版本 v3.0.0+；`GET /api/file/list?dir=<目录>` 是否返回 `items`。403 说明开了 `filePreview.restrictToBindings` 而该目录不在白名单 |
+| 右侧预览提示「不在面板可访问的目录内」 | 把 `config/config.json` 的 `filePreview.restrictToBindings` 改为 `false`（本机个人使用时本就该关），或先在左侧目录树里选中该目录 |
+| xlsx / docx 预览报「不是有效的 Office 文件」 | 文件被加密、损坏，或后缀名与实际格式不符（如 `.xls` 改名成 `.xlsx`）。用外部应用打开确认；`.xls/.doc` 不支持内置预览属预期 |
+| xlsx 里的文字显示成数字/空白 | 该单元格是公式且文件里没有缓存结果（Excel 未保存计算结果）。用外部应用打开一次并保存即可 |
+| 表格显示「已截断」 | 单表上限 200 行 × 40 列；需要看全量请用「外部打开」 |
+| 中文文本显示成方块 | 文件不是 UTF-8（常见 GBK）。面板会标注「非 UTF-8」；用外部打开并选择 GBK 编码 |
+| 图片预览是破图 | 只支持 png/jpg/jpeg/gif/webp/bmp/ico；`.svg` 按源码显示（安全考虑，不作图渲染） |
+| **Agent 一问就报「模型不存在」，但界面看不出问题** | 历史上跑 E2E 会把测试桩模型（`e2e-stub-model`）写进面板绑定与 `~/.config/opencode`、`~/.openclaw`、`~/.pi`、`~/.kimi-code`。执行 `node scripts/fix-stub-residue.mjs` 清理（先 `--check` 只检测）；面板侧会把绑定清空，回落到「默认启用提供方的首个模型」 |
+| 某 Agent 的模型选择是空的 | 这是正常默认值：留空 = 用默认启用提供方的首个模型（见 `/api/agents/{id}/launch-env` 的优先级：查询参数 > Agent 绑定 > 默认提供方首个模型） |
+
+---
+
+## 13. 卸载
+
+停止进程后删除部署目录即可（配置同时移除）。
+
+---
+
+*文档结束*

@@ -1,0 +1,745 @@
+# 需求 → 测试 对应矩阵（机器可核对版）
+
+> **TASK-ID**：TASK-001 ｜ **DOC-ID**：DOC-008 ｜ **版本**：VER-4.1.1 ｜ **内容指纹**：FP-b900f1 ｜ **日期**：2026-11-28
+> **用途**：把 `docs/需求.md` 的每条验收项映射到**具体测试文件 + 具体断言**，用于回答
+> 「有没有需求没被测到」「有没有测试在测不存在的东西」这两个问题。
+> **变更说明**：**2026-11-28 补 §9g.2 全量 E2E 实测口径**：45 套件 / 43 通过 / 2 条环境失败
+> （并发抢终端焦点、服务端旧二进制），单跑复验 18/18 与 14/14；有效验收项仍 **221**。
+> **变更说明**：**v3.6.1 新增 §9c 验收 186~193（右侧目录树「文件夹预览」与滚动条）**；
+> 有效验收项 177 → **185**（2026-11-24 再增至 **189**：新增 §9d 的 194~197），全覆盖。
+> **变更说明**：**v3.6.0 新增 §9b 验收 178~185（左侧目录树完全树形）**，
+> 由新套件 `web/e2e/tree-v36.mjs`（21 项）逐条钉住；同时把 4 个旧套件里已失效的
+> `.group-head.sub ~ div` 选择器改为 `[data-testid="tree-body"] [data-testid="tree-dir"]`
+> （「子目录」分组已被真树取代，旧选择器在 v3.6.0 会恒为 0 命中——那种「永远通过」的断言
+> 正是本矩阵要防的东西）。现由 `scripts/audit-requirements.mjs` 机器校验：
+> **177 条有效验收项全覆盖 / 0 悬空引用 / 75 个测试函数可匹配**。
+> **变更说明**：**v3.5.0 严格核对轮次**——修掉 4 处映射缺陷，新增 §9（验收 168~175）：
+> ① 补 §1.5b **v2.5 对话页整节**（57~62 此前完全没有映射行）；
+> ② 修正 §1.5 把 49~52 误写成「404~407 编号漂移」；
+> ③ 改掉/补齐 4 个**不存在或缺失的测试符号**（`TestFileDownloadDisposition`、
+> `TestResetPassword*`、`TestSecurityHeaders`、`TestAgentSettingsNoKeyLeak`）；
+> ④ 标注 `terminal_preview.go` 已在 v3.0.0 删除。
+> 现由 `scripts/audit-requirements.mjs` 机器校验：**169 条有效验收项全覆盖 / 0 悬空引用 / 74 个测试函数可匹配**。
+> **v3.4.0 新增 §10 验收 160~167（全部同意）**，原各节顺延；
+> 实测 Go 465 / Vitest 86 / E2E 52 套件。
+> **v3.3.0 新增 §9 验收 148~159（预览面板的打开方式与所在目录树）**，
+> 原生成物映射顺延为 §10、权限为 §11、文件预览为 §12；实测 Go 449 / Vitest 86 / E2E 51 套件。
+> **v3.2.0 新增 §9 验收 138~147（Agent 生成的文件）**，原默认 Agent 权限
+> 映射顺延为 §10、文件预览为 §11；实测口径 Go 436 / Vitest 86 / E2E 50 套件。
+> v1.4.0 同步 v2.8 实测口径（Go 321 / Vitest 59 / E2E 31 套件 1043 条），
+> v1.5.0 新增 §8 验收 101~113 映射（核验与十轮迭代），结论 113/113。
+> v1.6.0 新增 §9 验收 114~117 映射（预览按真实尺寸回放），结论 117/117；实测口径 Go 369 / Vitest 75 / E2E 37。
+> v2.0.0 重写为验收 118~126（右侧文件预览）；114~117 降级为历史。
+> **v2.1.0 新增 §9 验收 127~137（默认 Agent 权限）**，原文件预览映射顺延为 §10；
+> 实测口径 Go 420 / Vitest 77 / E2E 49。
+> 新增 §7 验收 85~100（预览 / 工作区 / 规则关联 / 巡检）映射。
+> v1.3.0 曾同步 v2.7.1 口径，新增 §1.8 FR-14/FR-15（会话保持 + 会话删除）与 §1.9 FR-16~FR-19（提示词规则 / 全屏 / 工具 / 技能导入）映射。
+
+## 0. 本轮核对方法与结论
+
+> **v3.5.0 更新**：本节记录的是 v2.9 那一轮的方法。v3.5.0 的核对方式已经升级为
+> **「机器核对文档结构 + 反向核对映射」**，见下方 §0.1——因为本轮发现的 5 处缺陷
+> 全部是「文档自身不自洽」，人工通读一遍根本发现不了。
+
+### 0.1 v3.5.0 严格核对：发现的 5 处缺陷
+
+| # | 缺陷 | 怎么发现的 | 修法 |
+|---|---|---|---|
+| 1 | `需求.md` 丢失 **127~137**（v3.1.0 权限 11 条） | 编号连续性检查：`1~175` 里缺了连续 11 个号 | 由 §13 的反向核对恢复全文 + 补 `### 7.12` 标题 |
+| 2 | §7 小节编号错乱（7.9 重复、7.11 缺失、7.13 出现两次、v3.3.0 无标题） | 小节列表里同一个编号出现两次 | 按「验收编号区间」重建 7.12~7.15，再校验顺序单调 |
+| 3 | 矩阵**缺 v2.5 对话页整节**（57~62 无映射） | 覆盖检查：159 条里有 6 条没有映射行 | 新增 §1.5b，逐条给套件与断言 |
+| 4 | 矩阵把 49~52 写成「404~407 编号漂移」 | 与需求文档实际编号对不上 | 改为真实编号 49~52 |
+| 5 | 矩阵引用 4 个不存在的测试符号 | 反向核对：在源码里 grep 不到该 `func Test...` | 补齐 3 个真测试（download / reset-password / 安全头），1 个标注文件已删除 |
+
+> **这才是「严格核对」**：不是把文档通读一遍说「看起来没问题」，
+> 而是让脚本把「缺号 / 错序 / 漏映射 / 假引用」分别报出来。
+> 现在这一整套检查已经固化到 `scripts/audit-requirements.mjs`，并排在 `test.bat` 第 0c 步。
+
+### 0.2 v2.9 那一轮的方法（保留）
+
+- **方法**：先跑全量（Go + Vitest + 28 个 E2E/API 套件），再把失败逐条定位到
+  「产品缺陷」还是「断言过期」，修完重跑，最后做 3 次连续稳定性验证。
+- **结论**：**需求验收项 113/113 有对应断言**（v2.7 63~73、v2.7.1 74~84、v2.8 85~100、v2.9 101~113）；累计发现并修复
+  **6 个产品缺陷 + 8 条过期/脆弱断言 + 3 个测试基建缺陷**（详见 `_META/decisions.md` D-111~D-136）。
+- **口径**：`docs/测试.md` 的清单数字以本文「实测」列与脚本实际输出为准。
+
+| 类别 | 本轮实测 |
+| :--- | ---: |
+| Go 单元/集成 | 369 个 Test 函数（含子用例） |
+| 前端 Vitest | 75 |
+| E2E/API 套件 | 37 个，全部 PASS（合计 1113 项断言） |
+
+> **本轮最重要的发现**：`POST /api/config/full` 存在**静默关闭登录**的数据丢失缺陷
+> （见 D-118）。它是被新加的「网关桩上游」测试顺带撞出来的——桩测试只保存 `gateway` 段，
+> 结果 `auth.enabled` 被清成 `false`，`v2-api` 的「默认启用登录」随即变红。
+> 这正是「把需求变成可执行断言」的价值：断言之间会互相牵制，从而暴露单个用例看不见的耦合。
+
+## 1. 验收项逐条映射
+
+### 1.1 v1.x 基线（验收 1~17）
+
+| # | 验收项 | 测试套件 | 关键断言 |
+| ---: | :--- | :--- | :--- |
+| 1 | 面板可见目录树与终端区 | `run-e2e` | `首屏加载`、`目录树可见` |
+| 2 | 工作区增删切换持久化 | `workspace-suite`(23) | `首次进入自动生成工作区`、`重复添加被拒绝`、`刷新后保持当前工作区` |
+| 3 | 绑定持久化 / 前缀不误匹配 / **UI 区分直接绑定与继承** | `deep-interaction`(20)、`run-e2e`、Go `TestMatchTreeLongestPrefix`、Vitest `bind-inherit.test.js`(8) | `子目录列表不含当前目录自身` / `绑定生效` / `data-bound-kind` 三态（direct/inherited/none） / 继承态标注「继承」且解绑按钮禁用 / `proj` 不匹配 `proj2` |
+| 4 | 打开终端真的启动 Agent；纯 Shell | `run-e2e`、`deep-interaction` | `打开终端新增 Tab`、`xterm 渲染`、`下拉包含纯 Shell 选项` |
+| 5 | TUI 转义 / 缩放 / 失败可重试 | `deep-interaction` | `重启按钮可恢复会话`、状态条断言 |
+| 6 | 刷新后 Tab 恢复 | `run-e2e`、`deep-interaction` | `刷新后 Tab 恢复` |
+| 7 | Ctrl+T / Ctrl+W、双击重命名、右键 | `run-e2e`、`component-audit` | `Ctrl+T 在终端内生效`、`右键菜单项完整` |
+| 8 | 退出显示退出码 + 重启/清屏/复制 | `terminal-buttons`(8) | `进程退出后出现提示条`、`清屏后内容清空`、`重新启动后终端可用` |
+| 9 | 四协议同上游结构正确、单模型映射 | `api-full`、`v2-api`、Go gateway 测试 | `/v1/*` 四入口、`/v1/models 正确令牌 200` |
+| 10 | 无令牌 401 / Key 不明文 / 数组不为 null | `goal-audit`(R1)、`api-full` | `提供方 Key 不明文回传`、`/v1/models 无令牌 401` |
+| 11 | 连通性自检 + 网关统计 | `run-e2e` | `每条自检都有明确结论`、`统计分区展示` |
+| 12 | 无原生 alert/confirm；破坏性确认 | `component-audit` | `删除提供方确认框`、`关闭其他弹确认框` |
+| 13 | 四档宽度无横向溢出 + 一次性引导 | `run-e2e` | `1440/1280/1024/900px 无横向溢出` |
+| 14 | 已安装 Agent 逐个实测拿到回答 | **`agent-live-stub`（本地桩，8 个 CLI 全绿）**、`agent-runtime`（真实上游） | 每个 CLI 断言「回答含标记 + 网关命中数增长」；`antigravity` 按设计跳过、`dsh` 声明 manual |
+| 15 | 交互均有反馈且零控制台异常 | `component-audit`(48) | 逐元素点击 + `运行期异常` |
+| 16 | 任意名称（含纯中文）Agent 可新增 | `component-audit`、`api-full` | `新增 Agent`、ID 自动生成合法 |
+| 17 | Windows + Linux(WSL) 双端通过 | `go test` | 跨平台用例（`cmd/server`、`terminal`） |
+
+### 1.2 v2.0 企业级（验收 18~27）
+
+| # | 验收项 | 测试套件 | 关键断言 |
+| ---: | :--- | :--- | :--- |
+| 18 | 内置自研 Agent 可用 | `goal-audit`(R13)、`api-full` | `内置 fusion Agent 显示可用`、`selfManaged` |
+| 19 | 默认 Agent 生效 | `goal-audit`(R8) | `可切换默认 Agent` + 恢复 |
+| 20 | 版本管理（13 个 + builtin 标记） | `antigravity-suite`(19)、`v2-api` | `批量版本探测`、`内置 Agent 拒绝升级` |
+| 21 | 一键升级 | `v2-api` | `升级接口边界`、`不可升级的有原因` |
+| 22 | 一键修复 | `repair-e2e`(12) | 改坏 → 诊断发现 → 修复 → 指回面板 + `.bak` |
+| 23 | 诊断六类检查 + verdict | `goal-audit`(R7) | `诊断含 command/version/provider/config/gateway` |
+| 24 | 导出三格式 + 指纹 + 落盘 | `goal-audit`(R2)、`v2-ui` | `导出 Markdown`、`落盘到 exports/`、`非法格式被拒` |
+| 25 | 审计全量留痕 + 筛选/清理 | `goal-audit`(R3)、`session-audit-suite`(27) | `审计动作聚合`、`审计保留期清理` |
+| 26 | 会话历史 | `goal-audit`(R3)、`session-audit-suite` | `会话历史可查`、`未知子路径 404` |
+| 27 | 登录与动态码（含限流/RFC6238） | `login-required`(27)、`security-suite`(63) | `错误密码被拒`、TOTP 标准向量 |
+
+### 1.3 v2.1 认证补全（验收 28~39）
+
+| # | 验收项 | 测试套件 | 关键断言 |
+| ---: | :--- | :--- | :--- |
+| 28 | 动态码可绑定 + 真二维码 | `security-ui`(34) | canvas **读像素**验非空白 |
+| 29 | 绑定后状态正确 | `security-suite` | `/api/auth/me` 的 `totpBound` |
+| 30 | 恢复码一次性 + 重新生成 | `security-suite` | `同一恢复码第二次失败` |
+| 31 | 登录页体验（倒计时/忘记密码） | `login-ui`(22)、`security-ui` | `忘记密码`入口 + 重置成功 |
+| 32 | 安全设置页五页签可达 | `v2-ui`、`security-ui` | 五页签逐个可达 |
+| 33 | 认证开关生效且可恢复 | `security-suite`、`security-ui` | 兜底恢复产品默认值 + 回读校验 |
+| 34 | 改密可用 | `security-suite` | 新旧相同被拒、强度条 |
+| 35 | 强制改密门禁 403 | `login-required` | 临时账号验证（不动 admin） |
+| 36 | 账号管理完整 + 保护规则 | `security-suite` | 不能停用/删除自己与最后账号 |
+| 37 | 不泄露敏感信息 | `goal-audit`(R4) | 列表无 `passwordHash`/`totpSecret`/`token` |
+| 38 | Antigravity 接入 | `antigravity-suite`(19) | `gateway=skip`、`provider=ok`、含 `login` |
+| 39 | 需求逐条可核验 | `goal-audit` | **90/90** 逐条断言 |
+
+### 1.4 v2.2 登录必选（验收 40~48）
+
+| # | 验收项 | 测试套件 | 关键断言 |
+| ---: | :--- | :--- | :--- |
+| 40 | 打开页面即登录页 | `login-ui` | 首屏即登录页、顶栏不渲染 |
+| 41 | 未登录一律 401 | `login-required`、`goal-audit`(R12) | 7 个受保护接口逐个 401（`node:http` 匿名直发） |
+| 42 | 本机也要登录 | `goal-audit`(R12) | `localBypass=false` |
+| 43 | 默认密码 `Admin123` | `goal-audit`(R12)、`login-required` | 可登录 + 错误密码 401 |
+| 44 | 动态码为可选 | `login-ui` | 未绑定不显示输入框 |
+| 45 | 刷新保持登录 | `login-ui` | 刷新仍在面板 |
+| 46 | 退出回登录页 + 旧 cookie 失效 | `login-ui`、`login-required` | 再访问 401 |
+| 47 | `reset-password` 自救 | `cmd/server/reset_password_test.go` 的 `TestResetPassword*`（6 项：改哈希/清标记、撤销会话、清 TOTP 与恢复码、可保留 TOTP、拒短密码、拒未知账号）| 重置 + 解绑 + 踢会话都落到库里（不是只改内存） |
+| 48 | 测试可自动化、不改环境 | `_auth.mjs` + 全部套件 | 自动登录；`security-ui` 兜底恢复 |
+
+### 1.5 补充项（原「404~407 编号漂移」已修正为 49~52）
+
+> **修正记录**：本节曾把「配置不被破坏 / 安全响应头 / 跨平台发布 / 全量测试」
+> 写成「验收 404~407 的编号漂移」，但需求文档里这四条的真实编号是 **49~52**，
+> 且从来不存在 404~407。错因是把「补充项」当成了独立编号空间。
+> 现在按真实编号列行，机器核对（`scratch/verify-matrix.mjs`）可通过。
+
+| # | 验收项 | 覆盖套件 | 关键断言 |
+| ---: | :--- | :--- | :--- |
+| 49 | 配置不被破坏（Claude/Codex/Pi/Kimi/OpenCode） | `agent-config-api`(58)、`repair-e2e`(12)、Go `internal/agents` 合并测试 | 合并写回后用户原有**其它小节/键**仍在；写前留 `.bak` |
+| 50 | 安全响应头 + panic 500 + Key 不明文 | `security_headers_test.go` 的 `TestSecurityHeaders`、`TestAgentSettingsNoKeyLeak`、`goal-audit`(R5)、`v2-api` | 每页响应带 CSP / nosniff / X-Frame-Options / Referrer-Policy；`/api/providers`、`/api/config`、`/api/agent/settings` 都不含 apiKey 明文 |
+| 51 | 跨平台发布包 | `scripts/release.ps1` / `release.sh` | 产出 `windows-amd64` / `linux-amd64` / `linux-arm64`，含 `SHA256SUMS.txt` 与 `release.json`；解压后 `fusionagent version` 可执行 |
+| 52 | 全量测试通过 | `node scripts/run-all-e2e.mjs`、`test.bat` / `test.sh` | 断言数以脚本实测输出为准（本节不写死合计，避免数字漂移） |
+
+### 1.5b v2.5 内置 Agent 对话页（验收 57~62）
+
+> 本节此前**整段缺失**（57~62 在矩阵里没有任何映射行），由 `verify-matrix` 的
+> 「覆盖」检查发现。它是「内置 Fusion Agent 的网页形态」，与 §1.7 的命令行形态互补。
+
+| # | 验收项 | 测试套件 | 关键断言 |
+| ---: | :--- | :--- | :--- |
+| 57 | 对话页入口 + 欢迎页 + 4 个快捷卡 | `agent-chat-ui`(34) | 顶栏有「Agent 对话」；空会话显示欢迎页；4 个 `.w-card` 可点且会填入输入框 |
+| 58 | SSE 流式（session/text/thinking/tool/approval/end） | `agent-chat-live`(19) | 首个事件是 `session`、末尾是 `end`；出现 `tool` 与 `approval`；确认后继续执行；文本含最终回答 |
+| 59 | 会话管理完整（新建/列举/详情/重命名/分叉/检查点/回退/压缩/导出/删除） | `agent-chat-ui`(34)、`session-delete-keepalive`(50) | 每个操作后列表与详情一致；删除正在跑的会话先解绑存储；导出 md/json 内容非空 |
+| 60 | 自定义模型三协议 + authStyle 四档 | `agent.test.js`(5)、`internal/agentcore` 的 `llm_test.go` | `openai` / `anthropic` / `gemini` 各自请求形状正确；`auto`/`bearer`/`x-api-key`/`both` 的头正确 |
+| 61 | 不泄露密钥 | `TestAgentSettingsNoKeyLeak`（`internal/api`）、`agent-chat-ui` | `/api/agent/settings` 与 `/tools` 只返回 `hasKey`，不返回明文 |
+| 62 | 安全边界（工作目录限制 + 沙箱） | `internal/agentcore/core_test.go` 的 `TestResolvePathBoundaries`、`TestArtifactPathsRejectsOutsideWorkspace` | 越界路径被拒并说明允许范围；`extraDirs` 可放行；沙箱禁读 `AppData\Roaming`、`~/.config`、`.git-credentials`，关掉沙箱后可读 |
+
+### 1.6 v2.4 用户反馈修复（验收 53~56）
+
+| # | 验收项 | 测试套件 | 关键断言 |
+| ---: | :--- | :--- | :--- |
+| 53 | 目录树「上级目录」条目 | `user-issues-suite`(上级目录 15)、`tree-suite` | `tree-up` 可见且带父目录名 / 点击后面包屑回到父目录 / **真跳到盘符根**后该行消失、点上级给「已经是最上层目录了」toast / **该行不含 `.tree-item` 类**（不污染目录选择与右键菜单） |
+| 54 | Antigravity 免 Google 登录变体 | `user-issues-suite`(变体 5)、`antigravity-noauth`(2)、Go `internal/api/agent_launch_env_test.go` 的 `TestLaunchEnv*`（5 项） | 清单含 `antigravity-key`（命令 `gemini`）；`launch-env` 返回 `skipped=false` 且注入完整网关变量集；真实 CLI 拿到回答且网关命中 +1；原 `antigravity` 仍 `skipped=true` |
+| 55 | Agent 配置不被 E2E 污染 | `agent-live-stub`(43)、`user-issues-suite`(残留 8) | 8 个原生配置文件**逐字节快照 → 结束后逐字节写回**；回读校验无 `e2e-stub-model` 等桩痕迹 |
+| 56 | 安全设置「动态码」不得空白 | `user-issues-suite`(5)、`security-ui`(34) | 进入页签即出现可操作内容；canvas **读像素黑块数 > 100**；手动密钥可见可复制；绘制异常给出可见提示 |
+
+> 这 4 项是用户在实际使用中提出的反馈，均已落成**可执行断言**（不是口头确认）。
+> 其中 #53 与 #56 各暴露了一个真实缺陷：前者若把「上级目录」做成普通 `.tree-item`
+> 会连带破坏右键菜单/键盘导航/多套既有 E2E；后者是 `loading` 与 `canvas` 的渲染条件
+> **互锁**，导致二维码从不绘制（见 D-131）。
+
+### 1.7 v2.6 命令行对齐（FR-13.1~FR-13.13）
+
+| # | 验收项 | 测试套件 | 关键断言 |
+| ---: | :--- | :--- | :--- |
+| FR-13.1 | 6 个顶层 flag 对齐 `agy --help` | `cli_parity_test.go`、`agy --help` 清单人工核对 | `--agent` / `-i` / `--disable-slash-commands` / `--log-file` / `--project` / `--new-project` 均被解析且生效 |
+| FR-13.2 | `-p` 与 `-i` 语义区分 | `cli_parity_test.go` | `-p` 答完退出；`-i` 答完进入 REPL（不退出） |
+| FR-13.3 | `--disable-slash-commands` 原样下发 | `cli_parity_test.go` | 以 `/` 开头的提示词不被当作命令展开 |
+| FR-13.4 | `--log-file` 写事件 NDJSON | `cli_parity_test.go` | 日志一行一个事件，且与终端文本显示互不影响 |
+| FR-13.5 | `agents` 子命令 | `cli_parity_test.go`、实机 `agents --json` | 列出面板配置的 Agent；`--json` 输出可机读 |
+| FR-13.6 | `mcp add/remove/list/enable/disable` | `cli_parity_test.go`(MCP 增删改查/非法输入/保留其它键)、`mcp_http_test.go`(3) | stdio 与 http 均可配置；URL 自动识别；`--header`/`--env` 可重复；flag 必须在 `<name>` 之前 |
+| FR-13.7 | `plugin` 生命周期 | `cli_parity_test.go`（插件生命周期/技能可见性） | 安装/启用后技能出现在 `skills` 列表；卸载后消失 |
+| FR-13.8 | `changelog` 子命令 | 实机双态核对 | 有 `CHANGELOG.md` 时展示，无则给出替代指引 |
+| FR-13.9 | 17 个 REPL 斜杠命令 | `slash_extra_test.go`(17) | 每个命令均可执行并产生预期输出/状态变化 |
+| FR-13.10 | `/resume` 唯一前缀 | `slash_extra_test.go` | 精确 → 前缀唯一 → 歧义列表 → 找不到，四态明确 |
+| FR-13.11 | `/codesearch` 三模式 | `slash_extra_test.go` | 默认正则、`-F` 字面量、`f:` 限定路径行为可区分 |
+| FR-13.12 | `agent` 子命令保持「进入 REPL」 | `agent_bootstrap_test.go`(2)、`agent-live-stub`(44) | 面板仍能经 `fusionagent agent --model x` 启动内置 Agent；列 Agent 由 `agents` 承担 |
+| FR-13.13 | 不实现 Google 专属能力 | 静态核对 | `--help` 与斜杠帮助不列出 `/login` `/quota` `/voice` `/swarm` `/artifact`、`acp`、`mic-serve`、`remote-control` |
+
+> FR-13 共 13 条：12 条有自动化断言，FR-13.13 以「帮助不列出 + 源码无对应子命令」静态核对。
+> 本轮由「工具是否进入工具表」这条断言抓到 A-301（http MCP 永不启动），
+> 再次验证**断言要落在用户可感知结果上**，而不是中间步骤返回成功。
+
+## 2. 每个套件实际断言数（本轮实测）
+
+| 套件 | 断言数 | 覆盖 |
+| :--- | ---: | :--- |
+| `run-e2e` | 56 | 首屏/目录树/绑定/终端/网关四页签/Agent 页/响应式 |
+| `gateway-stub` | 18 | 四协议结构/模型名改写/鉴权头/令牌校验（本地桩） |
+| `api-full` | 47 | 全部 REST 端点与边界 |
+| `deep-interaction` | 18 | 真实输入、快捷键、退出重启、绑定持久化 |
+| `component-audit` | 48 | 逐元素点击 + 可见反馈 + 零异常 |
+| `terminal-buttons` | 8 | 退出条/复制/清屏/重启/清理 |
+| `tree-suite` | 21 | 树根/逐层/搜索高亮/收起/最近/右键/键盘/复制校验 |
+| `workspace-suite` | 23 | 增删切换/去重/非法/持久化/工具轨 |
+| `folder-picker-suite` | 19 | 弹窗浏览/上级/面包屑/路径直达/新建文件夹 |
+| `mkdir-api` | 5 | 创建/已存在/父缺失/空路径/方法限制 |
+| `agent-config-api` | 58 | 13 Agent plan/合并/`.bak`/405 |
+| `v2-api` | 81 | 版本/升级/诊断/导出/审计/会话/DB/认证/安全头 |
+| `v2-ui` | 34 | 四视图导航/升级修复按钮/审计三页签/导出落盘 |
+| `repair-e2e` | 12 | 改坏→发现→修复→指回→`.bak`→审计 |
+| `security-suite` | 63 | TOTP/恢复码/忘记密码/用户/门禁/设备 |
+| `security-ui` | 34 | 五页签/二维码实绘/三步向导/强度条 |
+| `antigravity-suite` | 19 | 清单/版本/升级/诊断 login/gateway skip |
+| `repair-agent-suite` | 18 | `repairAgentId` 与 `defaultAgentId` 独立 + UI 点击 |
+| `session-audit-suite` | 27 | 审计按日/范围查询/会话轮次/续接 |
+| `session-turns-live` | 15 | 真实 UI 输入 → 轮次入库 → 关浏览器仍存活 |
+| `login-required` | 27 | 未登录 401/默认密码/门禁/登出失效 |
+| `login-ui` | 22 | 首屏登录页/顶栏不渲染/刷新保持/退出 |
+| `brand-title-suite` | 9 | title/登录页/顶栏品牌/产物文案 |
+| `goal-audit` | 90 | R1~R13 + UI 逐条机器证明 |
+| `user-issues-suite` | 31 | **v2.4 用户反馈四项**：上级目录(8)/动态码非空白+二维码实绘(5)/Agent 配置零残留(8)/免登录变体(5)/零前端异常 |
+| `bind-inherit-ui` | 8 | **FR-2 直接绑定 vs 继承**：三态 + 继承标记 + 来源 tip + 解绑禁用 + 环境还原 |
+| `antigravity-noauth` | 2 | **真实 gemini CLI 经面板网关返回 OK** + 命中数增长（不依赖外部账号） |
+| `agent-live-stub` | 44 | **8 个真实 CLI 穿过面板拿到回答** + 2 例外确认 + 桩注册/清理 |
+| `agent-runtime` | 6 | 真实上游版（`RUN_AGENT_E2E=1`）；**同样复用 `launch-env` 的真实注入集** |
+| `agent-10rounds` | — | 9 Agent × 10 轮压测（独立脚本，非一键）；同样复用 `launch-env` |
+
+### 2.1 真实 CLI 实测明细（`agent-live-stub`，2026-11-16）
+
+| CLI | 结果 | 网关命中 | 备注 |
+| :--- | :--- | ---: | :--- |
+| claude-code | ✅ | 2 | `/v1/messages` |
+| codex | ✅ | 3 | `/v1/responses`（需 SSE 事件流） |
+| gemini-cli | ✅ | 1 | Gemini 原生桥接 |
+| pi | ✅ | 1 | `/v1/chat/completions`（需 stream chunk） |
+| kimi-code | ✅ | 1 | 同上 |
+| opencode | ✅ | 2 | provider/model 形式 |
+| openclaw | ✅ | 1 | `openclaw agent --local -m` |
+| hermes | ✅ | 5 | `-z PROMPT` |
+| antigravity | ⊘ 按设计跳过 | — | Google OAuth，`gateway=skip`（FR-8） |
+| dsh | ⊘ 声明 manual | — | 无自动写入，不谎称成功 |
+
+## 3. 本轮发现的问题与处理
+
+| 编号 | 类型 | 问题 | 处理 |
+| :--- | :--- | :--- | :--- |
+| D-112 | 测试基建 | Node 22+ 自带 `localStorage` 访问器在未加 `--localstorage-file` 时返回 undefined，遮蔽 jsdom 实现 | 新增 `web/src/test-setup.js` 注入内存实现（Vitest `setupFiles`），28/28 恢复 |
+| D-113 | 产品缺陷 | 当前目录同时出现在「已绑定目录」分组与树根，点它面包屑不变 → 看似「点了没反应」（违反 FR-1「子目录列表不得包含当前目录自身」） | `DirectoryTree` 的 `boundDirs` 排除当前目录 |
+| D-114 | 产品缺陷 | 页面被连续导航时在途 fetch 被取消，被记成 `console.error 初始化失败 TypeError: Failed to fetch`，污染「零控制台错误」验收 | `App.vue` 增加 `isNavigationAbort()` 判定，导航取消不再报错 |
+| D-115 | 断言过期 | 顶栏视图数写死 4（已加「安全设置」=5）；Agent 数写死 12/13（已 13） | 改为按 DOM 实际 / 服务端清单比对 |
+| D-116 | 断言脆弱 | 目录树断言用 `.tree-item` 首个元素，可能命中树根或「已绑定」项 | 锚定 `.group-head.sub ~ div .tree-item` |
+| D-117 | 断言脆弱 | 「自检有成功项」依赖真实上游可用（当前上游返回 403） | 改为断言「每条都有明确结论」+「带上游状态/原因」；新增 `gateway-stub.mjs` 用本地桩确定性地验四协议 |
+| D-118 | **P0 产品缺陷** | `POST /api/config/full` 只继承 agents/tree/listen/webDist/shell/gateway；`auth` / `defaultAgentId` / `repairAgentId` / `exportsDir` / `dataDir` / `version` 被零值覆盖 → **保存一次网关设置就把登录关掉** | 逐段继承（`hasX` 判定）+ `version` 恒取当前值；新增 Go 回归 `TestConfigFullGatewayOnlyKeepsAuthAndAgentDefaults` |
+| D-119 | 断言脆弱 | E2E 固定 `sleep` 导致 55/56 与 56/56 抖动；残留会话让 `tabs=2`；`.xterm` 首个元素属于隐藏 Tab 导致点击超时 | `waitFor()` 轮询；`resetState()` 轮询到清空；改用 `.xterm:visible` |
+| D-120 | 断言依赖环境 | `repair-agent-suite` 断言初始 `repairAgentId === 'codex'`，但那是**用户可配置项**，取决于上次操作 | 改为断言「有值且指向真实存在的 Agent」 |
+| D-121 | **测试入口缺陷** | `test.bat` 在本机根本跑不起来：UTF-8 中文注释被 936 代码页拆坏、`if` 块内裸 `)` 提前闭合、文件带 BOM | 改纯 ASCII + 去括号 + 去 BOM + 显式 `exit /b 0/1` |
+| D-122 | 断言形同虚设 | `tree-suite` 的「复制路径有反馈」只断言 toast 含「复制」，可「复制**失败**」也含这两个字——从未真正测过复制 | 授予剪贴板权限 + 断言 `/已复制/` + 校验剪贴板内容等于当前路径 |
+
+## 4. 仍未覆盖（已知缺口）
+
+| 缺口 | 原因 | 建议 |
+| :--- | :--- | :--- |
+| macOS 真机 / CI | 仅交叉编译 | 接 CI runner |
+| 前端组件级挂载测试 | 现阶段以 E2E 为主 | 补 `@vue/test-utils` |
+| 真实上游问答质量 | `qhbig` 返回 403（Key 被服务端拒），**回答内容**无法评估 | 需用户更新 Key；**「CLI 能否穿过面板」已由 `agent-live-stub` 用桩上游覆盖** |
+
+## 5. 结论
+
+- **v2.4 的 56 条 + v2.6 的 FR-13 13 条 + v2.7 的 FR-14/15 共 19 条 + v2.7.1 的 FR-16~19 共 24 条，合计 84 条验收项均有对应验证**；全量实跑 **30 个套件、999 项 E2E 断言、0 失败**，Go 305 + Vitest 59 全绿。
+- 验收 #14（真实 CLI 逐个实测）已从「看上游脸色」变为**确定性可验证**：
+  本地桩上游 + 8 个真实 CLI 实跑，全部拿到回答且网关命中数增长。
+- 修掉 1 个 **P0 数据丢失/安全回退**缺陷（保存网关设置会关闭登录）。
+- 修掉 1 个 **测试入口缺陷**（`test.bat` 在中文 Windows 上无法运行）。
+- v2.6 修掉 **A-301 http MCP 永不启动**（高）：改为「`Command` 或 `URL` 任一存在」，并由「工具进表」断言兜底。
+- 新增 2 个**不依赖外部服务**的套件：`gateway-stub`（四协议结构）、`agent-live-stub`（真实 CLI 穿透）。
+- v2.7 新增 2 个套件：`session-delete-keepalive`（50 项）、`v271-features`（48 项）。
+- 稳定性：`run-e2e` 连续 3 次 56/56；30 个套件串行零失败；`test.bat` 全链路 `All tests passed` 且退出码 0。
+
+> **最大的一条教训**：本轮所有失败里，只有 2 个是产品缺陷，其余都是
+> 「测试写错了 / 测试跑不起来 / 测试依赖外部环境 / 工具自身的历史遗留」。
+> **测试代码的可靠性必须和产品代码同等对待**——
+> 否则最坏的结果不是漏测，而是**假红**（让人去修没坏的东西）与**假绿**（以为测过了）。
+## 6. v2.7 / v2.7.1 验收项映射（63~84）
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 63 开终端即注入 | `internal/api/keepalive_test.go::TestBuildTerminalSpecInjectsKeepAlive`、`session-delete-keepalive.mjs` | PROMPT.md/STATE.md 落盘、AGENTS.md 含区块、`FUSION_KEEPALIVE=1`、横幅含「会话保持」 |
+| 64 用户正文零改动 | `internal/keepalive/keepalive_test.go::TestPreparePreservesUserContent` | 注入后仍能读到「这是用户自己写的说明」 |
+| 65 立刻拉起会话 | `TestPrepareIsIdempotentAndKeepsState`、`TestKeepAliveResumedHeader` | 进度文件内容不变；`resumed=true`；横幅含「续接」 |
+| 66 开关默认开启/可逆 | `TestBuildTerminalSpecKeepAliveDisabled`、`TestKeepAliveDisabledCleansPreviousInjection`、`TestDisabledRemovesBlock` | 关闭不注入、区块被移除、纯托管文件被删除、STATE.md 保留 |
+| 67 面板可立即生效 | `TestHandleKeepAlivePreview`、`session-delete-keepalive.mjs`（UI 段） | `injected` 由空变非空；UI 有开关与「查看协议」 |
+| 68 内置 Agent 用上 | `internal/agentcore` 系统提示拼接 + `FUSION_KEEPALIVE`/`FUSION_RULES` 读取 | 环境变量为唯一开关来源（关闭后立刻失效） |
+| 69 单条+批量删除 | `agent_session_delete_test.go`、`session-delete-keepalive.mjs` | 删 2 留 1、悬停 ✕ 出确认框、批量只删选中项 |
+| 70 不留悬空 | `session-delete-keepalive.mjs`（删除当前会话） | 删除后 `sessionId` 切换或回空态 |
+| 71 幂等与契约 | `TestAgentSessionBatchDeleteIdempotent`、`TestAgentSessionBatchDeleteRejectsEmpty` | 重复删除计入 `missing`；空 ids 400；`deleted` 恒为数组 |
+| 72 在跑可删 | `deleteChatSession` 顺序 + `wasRunning` 回传 | 先 `Detach` 再 `close`，响应列出被强制停止的会话 |
+| 73 审计与防御 | `TestAgentSessionDeleteRejectsPathTraversal` | `../config` 计入 `failed`，`ok=false` |
+| 74 顶部提示词规则 | `TestPromptRulesScopeAllInjects`、`v271-features.mjs` | RULES.md 落盘、AGENTS.md 含 `FUSION-RULES`、`FUSION_RULES=1`、UI 回显 |
+| 75 与会话保持独立 | `TestRulesAndKeepAliveAreIndependent` | 关规则后 `FUSION-KEEPALIVE` 区块仍在 |
+| 76 规则可逆 | 同上 | 关规则后区块移除、STATE.md 不动 |
+| 77 终端全屏 | `v271-features.mjs` | `.workbench.is-fs` 宽高与视口误差 ≤3px；Esc 退出 |
+| 78 工具面板 | `v271-features.mjs` | 19 个工具、筛选 19→1、插入模板进输入框 |
+| 79 底部折叠 | `v271-features.mjs` | 点三角后 `.dock-body` 数量为 0 |
+| 80 六来源 | `TestSkillImportSourcesShape`、`v271-features.mjs` | 六个 ID 齐全且各带名称 |
+| 81 先列后选 | `TestSkillImportEndpoints`、`v271-features.mjs` | 列出 2 个；只导入选中的；未知名 400 |
+| 82 不重复导入 | `ListImportableSkills` 的 `exists` + UI 禁用 | 已导入项在列表里禁用 |
+| 83 真实目录适配 | `TestScanSkillDirsNestedVSCodePlugin`、`TestCodeBuddyPluginDirsFromManifest` | 多层递归、manifest（含 BOM 与 `unknown` 版本） |
+| 84 扫描有界 | `TestScanSkillDirsSkipsNodeModules` + 上限常量 | 跳过 node_modules；单来源 ≤400；实测检测 2.9s |
+## 7. v2.8 验收项映射（85~100）
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 85 右侧预览 + 清洗 | `internal/terminal/preview_test.go` 与 `vt_test.go` 的 `TestCleanOutput*`（8 项）、`v28-features.mjs` | ANSI 剥离；`10%\r50%\r100%` 只留 `100%`；退格；空行折叠；私有 CSI 不残留 |
+| 86 开关常驻 | `v28-features.mjs` | 无终端时 `.icon-act`（预览）仍存在；空态有引导文案 |
+| 87 外部打开 | ~~`internal/api/terminal_preview.go`~~（该文件在 v3.0.0 已删除）→ 现状由 `internal/api/file_preview.go` 的 `handleFileOpen` + `openwith` 承担；`file-preview.mjs`（外部打开入口）与 `file_download_test.go` | 只调系统默认应用（`cmd /c start` / `open` / `xdg-open`）；**不接受自定义命令**；`appId` 只认白名单 |
+| 88 预览可收起 | `v28-features.mjs` | « 收起为 `.preview.collapsed`；再点展开；顶栏开关可隐藏/显示并持久化 |
+| 89 工作区平铺 | `v28-features.mjs` | `.ws-inline` 存在、`.ws-row ≥ 1`、标题为「工作区」、有 ＋；placeholder 含「工作区内路径」 |
+| 90 规则并入 Agent | `v28-features.mjs` | `.rules-block` 存在、标题含「与当前 Agent 关联」、有正文/开关/两档范围 |
+| 91 规则可单独保存 | `v28-features.mjs`（用「保存规则」落盘） | 保存后 `config.promptRules.enabled=true` 且正文含写入内容 |
+| 92 巡检默认 10 分钟 | `inspector_test.go::TestInspectionHealthyWhenClean`、`v28-features.mjs` | `enabled=true`、`intervalMinutes=10`、`agentId=fusion`、有 `nextRun` |
+| 93 周期可配且立即生效 | `TestInspectorEndpoints`、`v28-features.mjs` | 改 30 分钟 → 状态立即反映；UI 改 5 分钟 → `/api/inspector` 读到 5 |
+| 94 只做确定性检查 | `TestInspectionDetectsNoProvider`、`TestInspectionUninstalledAgentIsInfo`、`TestInspectionDetectsTerminalNonZeroExit` | 无提供方报 high；未安装只 info；非 0 退出报 high 且带 Ref |
+| 95 发现可执行 | `v28-features.mjs` | 非 info 级发现全部带 `action`（断言为 0 条缺失） |
+| 96 手动巡检 | `TestInspectorEndpoints`、`v28-features.mjs` | `POST /run` 返回 report；重叠时 409 |
+| 97 autoFix 保守且默认关 | `config.Default()` + `applyInspectorFixes` 只做校准 | 默认 `false`；开启也只调 `recalibrateAgentModel` |
+| 98 巡检留痕 | `inspector_sched.go` 写 `inspector.run` | 审计含 trigger=manual/timer；面板保留最近 20 条摘要 |
+| 99 配置不被误清 | `TestConfigFullKeepsInspector` | 只改 `gateway` 后 `enabled/intervalMinutes/autoFix` 不变 |
+| 100 数组契约 | `null_contract_test.go::TestNewEndpointsArraysNeverNull` | 技能导入/列技能/巡检的集合字段不为 `null` |
+
+### 7.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| Go 单元/集成 | 321 |
+| 前端 Vitest | 75 |
+| E2E/API 套件 | 31 个，全部 PASS（1043 项断言） |
+| 合计 | **1423** |
+
+> 新增套件：`v28-features.mjs`（44 项）。回归：`v271-features` 45/45、`agent-chat-ui` 34/34、
+> `session-delete-keepalive` 50/50。
+## 8. v2.9 验收项映射（101~113：核验与十轮迭代）
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 101 需求可机器核验 | `scripts/verify-features.mjs` | 45 项按 FR 组织，调真实 API；失败项要能区分「脚本写错」与「真实缺口」 |
+| 102 接口契约 | `scripts/contract-audit.mjs`、`null_contract_test.go`、`normalize_test.go` | 集合字段非 `null` 且**从 `Normalize()` 源头保证**；错误响应必带 `error` |
+| 103 文档数字一致 | `scripts/doc-numbers.mjs --check`（接入 test.bat/sh） | agents / tools / goal-audit / 巡检周期四类数字 |
+| 104 别名可补全 | `slash_alias_test.go`、`verify-features`（FR-13.10） | `/codesearch` `/cs` `/title` 在 `aliases` 里且前端能匹配 |
+| 105 可访问性 | `web/e2e/a11y-audit.mjs`（16 项） | 弹窗 Esc/焦点陷阱/打开即聚焦；按钮可命名；控件有标签；Tab 焦点环 |
+| 106 请求不无限等待 | `timeout.test.js`（10）、`resilience-live.mjs`（5） | 各封装带 `signal`；超时/断连提示可区分；真实挂起 1509ms 中断 |
+| 107 防重入 | `feedback.test.js`（6）、`dedupe-live.mjs`（4） | 同帧连点 5 次只发 1 请求；异常也释放锁 |
+| 108 大目录不卡 | `tree_limit_test.go`（4） | 1500→1200 截断、`total`/`truncated`、`q` 过滤、**截断后目录仍第一** |
+| 109 错误可行动 | `errors_quality_test.go`（3） | 6 类错误含「下一步」；禁止裸英文系统错误；坏目录建会话 400 |
+| 110 参数收敛告知 | `errors_quality_test.go` | 非法周期返回 `warnings`；合法值不告警 |
+| 111 配置可回滚 | `persist_test.go`（4） | `.bak` 生成/不刷/可重载/无 `.tmp` 残留 |
+| 112 批量一致性 | `partial_failure_test.go`（3） | 部分成功计数一致；全失败结构化；技能导入幂等 |
+| 113 测试隔离 | `partial_failure_test.go` 内 `t.Setenv("FUSION_HOME")` | 与其它用例共用全局目录时不再假红 |
+
+### 8.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| Go 单元/集成 | 369 |
+| 前端 Vitest | 75 |
+| E2E/API 套件 | 37 个（v2.9 的 36 个 + v2.9.1 新增 `preview-visual`） |
+| 需求核验脚本 | 45 项 |
+| 契约体检 | 31 项 |
+
+> **核验方法论**：本轮不是「再写一批测试」，而是先造**测量工具**
+> （`verify-features` / `contract-audit` / `doc-numbers`），再用它去找问题。
+> 45 项核验首轮就有 3 项失败（2 项是脚本自身写错、1 项是真实缺口），
+> 这恰好说明「先测量」比「先假设」有效。
+
+## 9. v3.5.0 验收项映射（168~175：需求自身的可核验性）
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 168 小节编号连续 | `scripts/audit-requirements.mjs`（§7 小节段） | `### 7.x` 无重复编号、无跳号；顺序单调递增 |
+| 169 版本顺序一致 | 同上（版本序列检查） | 小节标题里的 `vX.Y.Z` 随编号递增 |
+| 170 验收项无缺号 | 同上（验收项段） | `1~N` 连续；作废只允许成段（`85~88`、`114~117`） |
+| 171 每条有归属 | 同上（无小节归属检查） | 不存在游离于 §7.x 之外的编号 |
+| 172 矩阵全覆盖 | 同上（矩阵覆盖段）+ `verify-matrix` 逻辑 | 159 条有效验收项逐条有映射行，缺一条即失败 |
+| 173 矩阵无悬空引用 | `scripts/audit-requirements.mjs`、`scratch/verify-matrix.mjs` | 引用的编号存在；引用的 `.go/.mjs/.vue` 文件存在；引用的 `TestFoo*` 在源码里可匹配 |
+| 174 一条命令可核对 | `test.bat` / `test.sh` 第 0c 步 | `node scripts/audit-requirements.mjs --check` 退出码 0，且排在 `go vet` 之前 |
+| 175 拦住同类回归 | 同上（四类检查）+ 本节即回归用例 | 缺号 / 错序 / 漏映射 / 假引用 四类必须分别报错并退出码 1 |
+| 176 核对脚本自身可验证 | `scripts/self-test-audit.mjs`（21 项自检） | 六类缺陷逐类注入 → 逐类被拦；全程只改 `scratch/selftest/` 副本；结束前真文档仍通过 |
+| 177 模板文档事实可对账 | `scripts/verify-prompt-doc.mjs`（28 项） | 六要素齐备；每个版本号在需求文档里存在；每个文件引用存在；对照表 5 条事实与 FR 编号一致；反空话 |
+
+### 9.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| 有效验收项 | **167**（作废 8：85~88、114~117） |
+| 矩阵覆盖 | **169/169**（缺 0、悬空 0、假引用 0） |
+| 核对脚本退出码 | **0** |
+| Go 单元/集成 | **479** |
+| 前端 Vitest | **86** |
+| E2E/API 套件 | **52** 个 |
+
+## 9b. v3.6.0 验收项映射（178~185：左侧目录树完全树形）
+
+> 需求原话：「左侧工作区目录完全采用树形结构优化一下」。
+> 主证据是**新套件** `web/e2e/tree-v36.mjs`（21 项），它在临时目录里现场造一棵
+> `root.md / l1/one.txt / l1/l2/two.txt / l1/l2/l3/three.txt / l1/l2/l3/l4/four.md`
+> 的四层树，因此「第 4 层能不能展开」这种断言不依赖本项目自身的目录形状。
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 178 任意深度可展开 | `web/e2e/tree-v36.mjs`（C 段，6 项） | 逐层点箭头，`l2`/`l3`/`l4` 依次出现；缩进 `max-min ≥ 42`（8px 起、每层 +14）证明层级真实存在，不是同级重排 |
+| 179 目录与文件同层 | `web/e2e/tree-v36.mjs`（B 段） | `tree-body` 里 `tree-dir ≥ 1` 且 `tree-file ≥ 1`；A 段另断言根下 `l1`（目录）与 `root.md`（文件）同时可见 |
+| 180 点箭头不改当前目录 | `web/e2e/tree-v36.mjs`（D、E 段，3 项） | 折叠再展开后 `.crumbs` 文本完全一致；点文件后当前目录也不变（预览 ≠ 进入目录） |
+| 181 全部折叠留根 | `web/e2e/tree-v36.mjs`（F 段） | 点 `[data-testid="tree-collapse-all"]` 后树内 `tree-dir` 仅剩根下第一层；`collapseAll()` 保留 `expanded[root]=true` |
+| 182 根跟随当前目录 | `web/e2e/tree-v36.mjs`（A 段） | 路径框跳到临时目录后根名含 `fa-tree6-`（不是 `融合Agent`）；`treeRootPath` 取「含当前目录的最深工作区，否则当前目录」 |
+| 183 刷新保留展开层级 | `web/e2e/tree-v36.mjs`（G 段） | 刷新前可见 4 个目录，刷新后**仍为 4**（严格相等）；`clearTreeCache()` 同时清 `treeMap` 与 `loadedDirs` |
+| 184 懒加载 / 失败可重试 | `DirectoryTree.vue` 的 `loadDir` + `loadedDirs`（成功才置位）；`internal/api/api_test.go`（`TestHandleTreeFileFields`）；`tree-v36.mjs` | 未展开层不发请求；失败写 `dirError` 但不置 `loadedDirs`，点错误行即重试；同层文件项带 `size`/`mtime`/`ext`/`kind`（缺 `ext` 会让「按扩展名记住打开方式」退化成一个共享键——`preview-v33.mjs` 的 2 项断言正是这样抓到的）；全程 0 控制台错误 |
+| 185 搜索覆盖已加载的树 | `web/e2e/tree-v36.mjs`（H 段）、`web/e2e/tree-suite.mjs`（搜索组 4 项） | 搜 `two` 命中第 2 层的 `two.txt`；`tree-suite` 另测跨层相对路径 `a/b` 与命中高亮 `mark` |
+
+### 9b.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| 有效验收项 | **177**（作废 8：85~88、114~117） |
+| 矩阵覆盖 | **177/177**（缺 0、悬空 0、假引用 0） |
+| 核对脚本退出码 | **0** |
+| 新增/改写的 E2E 断言 | `tree-v36.mjs` **21** 项；`tree-suite.mjs` 22 项回归全通过 |
+| 选择器迁移 | 4 个旧套件（`run-e2e` / `user-issues-suite` / `deep-interaction` / `bind-inherit-ui`）共 20 处 |
+
+## 9c. v3.6.1 验收项映射（186~193：右侧目录树「文件夹预览」与滚动条）
+
+> 需求原话：「滚动条优化；右侧的增加目录树文件夹预览没有实现」。
+> 主证据是 `web/e2e/preview-tree-v361.mjs`（23 项），它自带一棵「50 个文件 + 两层子目录」
+> 的临时树 —— 项数够多，才能测出「树默认高度下需要滚动」。
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 186 未选文件也有树 | `preview-tree-v361.mjs`（A 段） | `.pv-tree` 存在、高度 > 80px、已有行；根回退到 `state.currentDir` |
+| 187 点文件夹即预览 | 同上（B、C 段） | 点目录后正文出现 `📂 …/docs`、列出 `note.txt`/`deep`、树里 `.pt-row.dir.browsing` ≥ 1 |
+| 188 正文条目可直接预览 | 同上（D 段） | 点 `note.txt` → `.pv-sub` 变 `note.txt`、内容含唯一标记；浏览高亮清空 |
+| 189 箭头不改正文 | 同上（E 段） | 点 `.pt-chev` 前后 `.pv-body` 文本完全相同 |
+| 190 高度可拖拽并记忆 | 同上（F 段） | `.pv-tree-grip` 存在；拖动后 359px → 565px；`localStorage` 存值 > 42 |
+| 191 滚动条全局统一 | 同上（G 段）+ `web/src/style.css` | 全局 `::-webkit-scrollbar-thumb` 规则已注入；`scrollbar-width=thin`；默认高度下 `clientH < scrollH` |
+| 192 模板引用必须存在 | `scripts/check-vue-template-refs.mjs`（0f 步）+ 同上（H 段） | 模板里每个被调用的标识符都能在 `<script setup>` 找到；缺失即退出码 1（注入 `shortDir` 改名验证过） |
+| 193 看文件夹隐藏文件操作条 | 同上（C 段） | 浏览文件夹时 `.pv-ops` 数量为 0 |
+
+## 9d. 2026-11-24 验收项映射（194~197：文档与脚本的一致性门禁）
+
+> 需求原话：「版本重新发布包；需求核验5次」。
+> 这四条不是产品功能，而是「让 193 条验收项不会静默变质」的护栏 ——
+> 起因是复检时发现交付清单里的一条命令自己跑不通，却长期没人发现。
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 194 小节编号唯一 | `scripts/check-doc-hygiene.mjs --check`（0g 步） | 9 份文档内 `##`~`####` 编号无重复；注入重号后退出码 1 |
+| 195 无控制字符 / 换行统一 / 无 BOM | 同上（0g 步） | 无 C0 控制字符；不混用 CRLF 与 LF；无 UTF-8 BOM；三类各自注入验证 |
+| 196 卫生检查器自检 | `scripts/self-test-hygiene.mjs`（0h 步） | 四类缺陷逐类被拦；收尾真文档仍通过；6/6 |
+| 197 清单命令真能执行 | `_META/tools/docfp.ps1` + 人工反向验证 | `-Check docs/*.md README.md` 退出码 0；`docs/*.nomatch` 打印「未匹配到文件」且退出码 1 |
+
+### 9c.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| 新增 E2E 套件 | `preview-tree-v361.mjs` **23** 项 |
+| E2E 套件总数 | **43**（`run-all-e2e` 实际执行数） |
+| 有效验收项 | **185**（v3.6.1 当时；2026-11-24 增至 189） |
+| 矩阵覆盖 | **185/185**（当时；现 189/189） |
+| 新增静态检查 | `check-vue-template-refs.mjs`（0f 步，20 个 .vue 全部通过） |
+| 2026-11-24 追加 | 有效验收项 **185 → 189**；静态门禁 6 → **8 道**（新增 0g 文档卫生 / 0h 其自检） |
+
+## 9e. v4.0.0 验收项映射（198~213：对齐 Antigravity CLI 1.5.16）
+
+> 需求原话：「查一下最新的 antigravity 功能；然后扩展一下 fusionAgent」。
+> 先查官方 changelog：本地包是 1.5.10，实际最新 **CLI 1.5.16 / App 2.35.2**（2026-11-24/25）。
+> 下表只覆盖「不需要 Google 账号」的那部分；被筛掉的（`/swarm`、语音、Remote Control、ACP、
+> Gemini 4、Orchestrator、插件市场）在需求 FR-31.15 里逐条写了理由。
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 198 步骤按 key 合并、编号不漂移 | `internal/agentcore/steps_test.go`（4 条） | 插新步骤后已完成的 1、2 仍是 1、2；无 key 按标题合并；空标题丢弃；状态别名归一 |
+| 199 进度计数与文案 | `steps_test.go::TestStepProgressCounts` | `1/5 steps · 1 failed · 1 skipped`；`Current=B`；仍有 pending 时 `AllDone=false` |
+| 200 7 条窗口规则 | `steps_test.go::TestStepProgressWindow` | 12 条时窗口 7 条、含第一个未完成项、`Earlier>0`；全部结束后窗口移到末尾 |
+| 201 清单可读可清 | `steps_test.go::TestStepsClear` | `/steps clear` 后 `Total=0`、`Label` 为空、`AllDone=true`（空清单即结束，不画空进度条） |
+| 202 更新即推送 + 跟着会话走 | `internal/agentcore/agent.go::runOneTool` + `steps_test.go`（2 条）+ `web/e2e/v4-steps.mjs` | `update_steps` 后立即 `Emit{Type:"steps"}`；`SetSteps` 写回 `Session.Steps` 并落盘；重启后 `RestoreSteps` 能恢复；切走再切回进度条仍在 |
+| 203 界面进度条（真实 DOM） | `web/e2e/v4-steps.mjs`（7 条 DOM 断言）+ `scripts/check-vue-template-refs.mjs` | `[data-testid="stepbar"]` `isVisible()`；文本含 `1/3 steps`；`[data-testid="steplist"]` 默认 0 个、点击后 3 行、首行「第一步：读代码」；`allDone` 后不渲染 |
+| 203 界面进度条 | `web/e2e/v4-steps.mjs`（新增）+ `scripts/check-vue-template-refs.mjs` | `[data-testid="stepbar"]` 出现且显示 `N/M`；`pct/stepsExpanded` 在模板引用检查中通过；`allDone` 后不渲染 |
+| 204 工作流分波 | `steps_test.go`（3 条） | a,b 同波 → c(dep a,b) 第 2 波 → d(dep c) 第 3 波；成环报错；未知依赖忽略 |
+| 205 工作流失败要说清 | `steps_test.go::TestRunWorkflowRejectsEmpty` | 空 steps / 缺 id / 重复 id 三者都返回 error |
+| 206 工作流进度落清单 | `steps_test.go::TestWorkflowMarksSteps` | `markStep` 后 `Total=2 / Done=1` |
+| 207 `-r` / `--resume` | `cmd/server/agent_cmd.go` + `web/e2e/v4-steps.mjs` | 帮助含两行；`-r <id>` 起子进程能续接同一会话 |
+| 208 `~/.agents/skills` | `steps_test.go`（2 条） | 技能被发现、`Source=agents`；同名时 `~/.fusion/skills` 胜出；`SkillRoots` 含 agents |
+| 209 技能测试隔离环境 | `slash_extra_test.go::newSlashTestAgent` | 同时隔离 `FUSION_HOME` 与 `HOME/USERPROFILE`；`TestSlashPluginInRepl` 在装有真实技能的机器上也稳定 |
+| 210 思考流开关 | `slash_extra_test.go`（`/thinking` 用例） | `on` → `ShowThinking=true`；`off` → false；无参返回当前状态 |
+| 211 压缩阈值三写法 | `steps_test.go`（2 条） | `700000/800K/0.5M/80%` 解析正确；`abc/0/-5/%` 返回 false；`compactAt=1K` 优先于比例 |
+| 212 限流等待与配额 | `steps_test.go`（3 条） | `37s`/`2 minutes`/`900ms` 解析；配额 429/402 不重试；`RetryAfter=30min` 被截到 4 分钟 |
+| 213 Auto 越界口径 | `steps_test.go`（3 条） | 越界读 allow；越界新建 allow；越界覆盖 ask；版本库内覆盖 allow；沙箱黑名单 deny |
+
+### 9e.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| 内置工具类数 | **22**（19 → 22：`update_steps` / `step_read` / `run_workflow`） |
+| 斜杠命令 | 43 → **45**（新增 `/thinking`、`/steps`） |
+| 新增 Go 测试函数 | `steps_test.go` 共 **22** 条（Go 总函数 485 → 502） |
+| 新增 E2E 套件 | `web/e2e/v4-steps.mjs` **37/37**（steps 事件 / 22 类工具 / 真实 DOM 进度条 / 切会话往返 / `/steps clear` / `-r` 与 `--resume` 续接 / 未知 ID 报错） |
+| 无头核验 | `scripts/verify-features.mjs` **61/61**（新增 9 条 FR-31 检查） |
+| 回归旁证 | `antigravity-suite` 67/67、`agent-chat-live` 19/19、Vitest **86/86**、`go vet` 0 告警 |
+| 有效验收项 | 189 → **205** |
+| E2E 套件总数 | 43 → **44** |
+| 版本号 | 面板 `3.6.1` → **`4.0.0`** |
+
+## 9f. v4.1.0 验收项映射（214~221：界面信息架构重构）
+
+> 需求原话：「左侧的目录树与功能重新规划一下，比较混乱；参考 deepseek harness 的方式；
+> 模型网关 / Agent 管理 / 审计·会话 / 安全设置 合并设置选项当中；界面简洁易操作；
+> 从产品经理角度整理流行 Agent 产品，聚合分析，然后优化整体体验与界面」。
+> 先横向对比 6 个产品的 IA，提炼 6 条共性规律，再逐条对照本项目的问题。
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 214 一级导航 ≤2 + 1 设置 | `web/e2e/ia-audit.mjs`（214 段） | `[data-view]` 计数 = **2**（对话/终端）；`[data-testid="open-settings"]` = 1 |
+| 215 设置分类 ≥5 | 同上（215 段） | gateway / agents / rules / audit / security 五类逐个存在 |
+| 216 旧深链兼容 | 同上（216 段） | 旧值 gateway/agents/audit/security 都能到达设置内对应内容 |
+| 217 树体占比 ≥55% | 同上（217 段） | 实测 **76.2%**（650.8/854px）；原约 35% |
+| 218 常驻控件块 ≤2 | 同上（218 段） | 实测 2（ws-inline + tool-row）；原 5 层 |
+| 219 生成物不占树体 | 同上（219 段） | `[data-testid="art-drawer"]` 默认无 `open` 类、body 不可见 |
+| 220 搜索与跳转合一 | 同上 + `tree-suite.mjs` | `.search-row .filter` 仍可用；输入绝对路径回车即跳转 |
+| 221 类名契约不破坏 | `tree-v36` 21/21、`tree-suite` 22/22、`login-ui` 22/22 | `.path-input` / `.crumbs`（sr-only，clip 隐藏保留 innerText）/ `.search-row` 全部可用 |
+
+### 9f.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| 一级导航 | 6 → **2** |
+| 设置入口 | 4 页 + 1 按钮 → **1 入口 + 5 分类** |
+| 左侧常驻控件 | 5 层 → **2 行** |
+| 树体高度占比 | ~35% → **76.2%** |
+| 新增 E2E 套件 | `web/e2e/ia-audit.mjs` **18/18** |
+| 迁移的测试选择器 | 23 个文件 / 40 处 `.view-btn` |
+| 有效验收项 | 205 → **213** |
+| 版本号 | `4.0.0` → **`4.1.0`** |
+
+## 9g. v4.1.1 验收项映射（222~229：修复流程与版本探测的性能/安全修复）
+
+> 需求原话：「`repair-e2e` 为什么跑 4 分半」。定位方式是三段分别计时：
+> `diagnose(deep=0)` **0.3s** / `agents/versions` **32.0s** / `diagnose(deep=1)` **21.4s**。
+> 结论：慢的不是 smoke 的 120 秒超时，而是版本探测串行 spawn 13 个 CLI；
+> 而把一次修复拖到 274 秒的是「smoke 偶发失败被判 fail → verdict broken → 真执行 mise upgrade」。
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 222 版本探测并发+缓存 | `agent_version_cache_test.go::TestAgentsVersionsProbesInParallel` / `::TestAgentsVersionsCacheAndFresh` | 同时探测数 ≥2 且 ≤8；13×40ms 总耗时 <400ms；首次 6.1~6.5s → 命中 0.01s |
+| 223 并发保序 | `::TestAgentsVersionsKeepsConfigOrder` | 故意让先发请求更慢，返回顺序仍等于 `cfg.Agents` 顺序 |
+| 224 `?fresh=1` 绕缓存 | 同上 `CacheAndFresh` 第三段 + `web/src/api/index.js` | `fresh=1` 时 `cached=false` 且探测次数增加 |
+| 225 超时≠故障 | `::TestSmokeTimeoutDetectedByContext` | 超时被杀 → `timedOut=true`；`exit /b 0` → `false`；超时降级 `skip` 不拉低 verdict |
+| 226 升级只在版本项失败时 | `agent_repair_upgrade_gate_test.go::TestUpgradeOnlyWhenVersionItemFailed` | 7 分支：version fail→true；仅 smoke fail→false；command fail→false；provider fail→false；全 ok→false；builtin→false；version warn→false |
+| 227 跳过升级要说明原因 | `::TestRepairSkipsUpgradeAndSaysSo` + `web/e2e/repair-e2e.mjs` | `changed !== true` 且 detail 含「复测已通过/无需升级」；**只断言耗时会假通过**（`mise upgrade` 命中缓存 4s 返回） |
+| 228 测试库隔离 | `internal/api/api_test.go` / `auth_v21_test.go` | 每测试独立临时文件库 + `t.Cleanup` 关库；`go test ./...` 12 包全 ok |
+| 229 repair-e2e 阈值 | `web/e2e/repair-e2e.mjs` | 上限 200s（构成含一次 smoke）；实测 22~44s；13/13 |
+
+### 9g.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| `agents/versions` 首次探测 | 15~32s → **6.1~6.5s** |
+| `agents/versions` 缓存命中 | — → **0.01s** |
+| `agents/versions` `?fresh=1` | — → **4.79s** |
+| `repair-e2e` 总耗时 | 274s → **22~44s** |
+| `repair-e2e` 断言数 | 12 → **13**（新增「升级步骤未改动环境」） |
+| 新增 Go 测试 | `agent_version_cache_test.go` 5 项 + `agent_repair_upgrade_gate_test.go` 8 项（含 7 子用例） |
+| Go 测试函数总数 | 502 → **511** |
+| 有效验收项 | 213 → **221** |
+| 版本号 | `4.1.0` → **`4.1.1`** |
+
+### 9g.2 全量回归与三包验收（2026-11-28）
+
+| 类别 | 实测 |
+| :--- | ---: |
+| 全量 E2E 套件数 | **45** |
+| 首轮通过 / 失败 | **43 / 2**（总耗时 1084s） |
+| `deep-interaction.mjs` | 失败 → 单跑 **18/18**（原因是两个 E2E 进程抢终端焦点） |
+| `repair-e2e.mjs` | 失败 → 单跑 **14/14**（原因是服务端仍在跑 21:28 的旧二进制） |
+| `go test ./...` | **12 包全 ok** |
+| 前端 Vitest | **86/86** |
+| 包内能力验收 | `verify-package.mjs` **23/23** |
+| 三包 SHA256 | 逐条复算 **全 OK** |
+| Windows / WSL 解包真跑 | `/api/version` = **4.1.1**，`/` = 200，`/api/ready` 三项 ok |
+| 有效验收项 | **221**（本轮不新增） |
+
+## 10. v3.4.0 验收项映射（160~167：全部同意）
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 160 问题可复现 | `allowall-suite.mjs`（2 项） | 默认模式下桩上游一轮写 3 个不同目录 + 1 条高危 → 确认 **4 次**（> 1 才算复现） |
+| 161 一次点下不再问 | `allowall-suite.mjs`（2 项）、`TestAllowAllStopsRepeatedPrompts` | 打开后同一轮常规 **0 次**确认；三个文件都存在 |
+| 162 高危仍问 | `allowall-suite.mjs`（1 项）、`TestAllowAllStillAsksDestructive` | `rm -rf /` 仍产生 1 次 approval；`PermissionState().Warning` 非空 |
+| 163 连高危也放行 | `allowall-suite.mjs`（1 项）、`TestAllowAllWithDangerSilencesEverything` | 0 次确认；`fullySilent=true` 且 `warning=""` |
+| 164 可关 | `allowall-suite.mjs`（1 项）、`TestAgentPermissionsToggle`、`TestSetAllowAllOffResetsDanger` | 关闭后同一轮又 > 1 次；两个开关都归零 |
+| 165 状态可恢复 | `TestAgentStateExposesPermission`、`allowall-suite.mjs`（UI 3 项） | `/api/agent/state` 带 `permission`；顶栏按钮文案在「⚡ / ✅」之间切换 |
+| 166 拒绝不打开 | `TestApproveDeniedDoesNotTurnOnAllowAll` | `allow:false, allowAll:true` → 运行时开关仍为 false |
+| 167 不绕过边界 | `TestAllowAllCannotOverrideDeny`、`TestAllowAllDoesNotBreakPlanMode`、`TestDangerRequiresAllowAll` | deny 仍拒绝；计划模式仍不允许写；单独设 danger 无效 |
+
+### 10.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| Go 单元/集成 | **465** |
+| 前端 Vitest | **86** |
+| E2E/API 套件 | **52** 个 |
+| 全部同意专项 E2E | 20 项（`allowall-suite.mjs`） |
+
+## 11. v3.3.0 验收项映射（148~159：预览面板的打开方式与所在目录树）
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 148 打开方式下拉 | `preview-v33.mjs`（4 项）、`openwith_test.go::TestDetectAlwaysHasDefault`、`TestDetectKeepsUnavailableWithNote` | 首项是系统默认；候选 ≥1；未安装项带 note 且不可选 |
+| 149 切换即生效 + 记忆 | `preview-v33.mjs`（3 项） | 可切到其它程序；`localStorage['fusionagent.preview.app.md']` 记下选择；换回同类文件仍是它 |
+| 150 白名单 | `preview-v33.mjs`（2 项）、`TestResolveRejectsUnknown`、`TestResolveExplainsUnavailable`、`TestDetectKeepsUnavailableWithNote`（无 command 字段） | `appId=…\calc.exe` → 400 且含「可用」；响应无 `command` |
+| 151 刷新按钮 | `preview-v33.mjs`（3 项） | 改文件后点 ↻ 内容更新、旧内容消失 |
+| 152 所在目录树 | `preview-v33.mjs`（3 项）、`file_tree.go` 契约（`preview-v33` 后端段 5 项） | 有 `.pv-tree`；根是所在目录；目录在前；带 kind/size |
+| 153 自动定位 | `preview-v33.mjs`（2 项） | 打开 `deep/inner.md` 后根切到 `deep`，旧根不再显示 |
+| 154 树内点击 | `preview-v33.mjs`（2 项） | 点树里的文件切换预览且内容来自该文件 |
+| 155 右键六项 | `preview-v33.mjs`（7 项） | 六项齐备且 `items.length === 6`；目录节点另有「设为文件树根目录 / 复制目录路径」 |
+| 156 菜单在视口内 | `preview-v33.mjs`（隐含：`另存为` 可点） | 底部节点右键后能点到最后一项（Playwright 不报 outside viewport） |
+| 157 另存为 | `preview-v33.mjs`（2 项）、`TestFileDownloadDisposition`（契约 4 项） | download 事件触发；文件名是目标文件；后端 `attachment` + RFC5987 + nosniff |
+| 158 浮窗 | `preview-v33.mjs`（5 项） | 出现 `.pf-win`；含文件树；与侧栏同文件；「回到侧栏」关闭且侧栏仍在 |
+| 159 零控制台异常 | `preview-v33.mjs`（1 项） | 全流程无 console error / pageerror |
+
+### 11.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| Go 单元/集成 | **449** |
+| 前端 Vitest | **86** |
+| E2E/API 套件 | **51** 个 |
+| 预览专项 E2E | 58 项（`preview-v33.mjs`）+ 52 项回归（`file-preview.mjs`） |
+
+## 12. v3.2.0 验收项映射（138~147：Agent 生成的文件）
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 138 写入即出现 | `artifacts-suite.mjs`（5 项）、`artifacts_test.go::TestArtifactLedgerRecordDedupes` | 桩上游驱动 `write_file` → `GET /api/artifacts` 里出现该文件，`source=builtin`、`tool=write_file`、`sessionId` 可追溯；界面「Agent 生成」分组里出现该条目，`.art-tool` 标签为工具名 |
+| 139 点开即预览 | `artifacts-suite.mjs`（4 项） | 点条目后 `.preview .pv-sub` 等于文件名；`.pv-md` 内容含唯一标记 `ARTIFACT-<时间戳>`；与点「文件」分组同一套行为 |
+| 140 失败不入账 | `artifacts_test.go::TestArtifactLedgerSkipsMissing`、`agentcore/artifacts_test.go::TestArtifactPathsRequiresExistingFile`、`TestArtifactPathsRejectsOutsideWorkspace` | 不存在的路径 / 越界路径返回空切片 → 台账无该条目 |
+| 141 一份一行 | `TestArtifactLedgerRecordDedupes` | 同路径写两次后 `len(items)==1`，`tool` 更新为最近一次 |
+| 142 外部 CLI 可发现 | `artifacts-suite.mjs`（2 项）、`TestScanArtifactsSkipsNoiseDirs` | 手工写文件后 `scan` 返回它且 `source=scan`；扫描跳过 `node_modules` |
+| 143 清空不删文件 | `artifacts-suite.mjs`（2 项）、`TestArtifactClearKeepsFilesOnDisk`、`TestArtifactsAPIListAndClear` | 清空后 `items==[]` 而 `os.Stat` 仍成功；确认框文案含「不会被删除」 |
+| 144 重写后重读 | `web/src/store/artifacts.test.js::selectFile`（2 项）、`FilePreview.vue` 的 `watch([path, fileVersion])` | 同一路径重新选中时 `fileVersion` 递增（否则不重读）；生成物变化事件触发 `reload()` |
+| 145 关掉预览也能点开 | `artifacts-suite.mjs`（2 项） | 关闭后 `.preview` 数量为 0；点文件后为 1 且标题为该文件 |
+| 146 目录隔离 | `TestArtifactLedgerFiltersByDir`、`TestArtifactsAPIListAndClear` | `list(root)` 只含 root 及其子目录；`list("")` 含全部（`cleanDir` 保留空串，不变成 `.`） |
+| 147 重启不丢 | `TestArtifactLedgerPersists` | 重新 `load()` 后仍有条目 |
+
+### 12.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| Go 单元/集成 | **436** |
+| 前端 Vitest | **86** |
+| E2E/API 套件 | **50** 个 |
+| 生成物专项 E2E | 25 项（`artifacts-suite.mjs`） |
+
+## 13. v3.1.0 验收项映射（127~137：默认 Agent 权限）
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 127 五个档位 | `permissions_test.go::TestPermissionsDefaultsAreConservative`、`permissions.mjs` | `modes` 恰好 5 个且顺序为 default→full；界面 5 个 `.mode` |
+| 128 一处设置两条路生效 | `terminal_spec_permission_test.go`（5）、`permissions.mjs` | `buildTerminalSpec` 产出的 args 含各 CLI 参数；内置 Agent 走 `--mode`；网页会话经 `agentSettingsFromPanel` 取同一份 `cfg.Permissions` |
+| 129 完全允许真的不再问 | `TestPermissionsFullAccessNeedsDestructiveForSilence`、`TestTerminalSpecBuiltinFullAccess` | full+destructive → `fullySilent=true`；内置 Agent args 同时含 `--mode yolo` 与 `--dangerously-skip-permissions` |
+| 130 安全边界不静默丢失 | 同上 + `permissions.mjs` | 只开 full 时 `fullySilent=false`、`warning` 含「高危」；界面提示条含 `rm -rf` 具体例子 |
+| 131 逐 Agent 可核对 | `TestPermissionsAgentEffects`、`permissions.mjs` | 能跟随的返回 args；opencode 返回 note；内置 Agent 无 note；界面表格 13 行 |
+| 132 尊重用户参数 | `permission_test.go::TestPermissionArgsRespectsUserArgs`、`TestTerminalSpecRespectsUserArgs` | 已写同类 flag 不重复；写 `--permission-mode manual` 时不干预；无关参数不影响追加 |
+| 133 参数来自实测 | `permission_test.go::TestPermissionArgsFullAccess`（6 CLI）、`TestPermissionArgsAutoIsSofter` | 逐个 CLI 钉住参数；**kimi full=`--auto`、auto=`--yolo`**（反向映射单独断言） |
+| 134 局部保存不覆盖 | `TestPermissionsPartialUpdateKeepsOtherFields` | 只传 mode 后 `allowDestructive`/`syncToExternal` 保持原值 |
+| 135 旧配置安全归一 | `TestPermissionsLegacyConfigNormalizesToDefault`、`permission_test.go::TestPermissionsNormalize` | 零值配置 → default/不放高危/同步开；别名 yolo/bypass 归一为 full；错字不变成 full |
+| 136 非法值不静默 | `TestPermissionsRejectsUnknownMode` | 未知档位 400 且文案列出可选值；不改动已保存策略 |
+| 137 可关同步 | `TestPermissionArgsSyncDisabled`、`TestPermissionsSyncOffExplainsItself` | 关闭后所有 CLI 不追加；note 含「关闭」 |
+
+### 13.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| Go 单元/集成 | **420** |
+| 前端 Vitest | 77 |
+| E2E/API 套件 | **49** 个 |
+| 权限专项 E2E | 20 项（`permissions.mjs`） |
+
+## 14. v3.0.0 验收项映射（118~126：右侧文件预览）
+
+> 18 及之前的 FR-20（终端输出预览）整段作废，其验收 114~117 同步作废；
+> 下表是新语义下的映射。`docs/需求.md` §7.10 为条目正文。
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 118 语义（看文件而非终端） | `web/e2e/file-preview.mjs`（回归护栏 3 项）、`v28-features.mjs`（1 项） | `.preview` 内不得出现「运行中 / 已退出 / 该终端还没有输出」；不得有 MD/TXT 终端切换；空态说明「右侧显示左侧选中的文件」 |
+| 119 文件分组 | `file-preview.mjs`（5 项） | 有「文件」分组；列出 ≥3 个文件；`note.md`/`table.csv` 可见；点文件后右侧标题等于文件名；点文件不改变当前目录 |
+| 120 格式覆盖 | `filereader_test.go`（19）、`file-preview.mjs`（md/txt/csv/xlsx/docx/图片各 2~5 项） | md 渲染 + 源码切换；txt `white-space: pre` 且保留换行；csv 列标 A/B + 首行加粗；xlsx 3 行；docx 标题/段落/表格；图片 `naturalWidth > 0` |
+| 121 旧格式如实说明 | `filereader_test.go::TestPreviewLegacyFormatsExplainThemselves`、`file-preview.mjs` | `kind=legacy`；note 含「外部打开」；界面有「外部打开」按钮；不返回内容 |
+| 122 表格不错位 | `filereader_test.go::TestXLSXKeepsEmptyCellPositions`、`file-preview.mjs` | 第 3 行 `["鼠标","","89"]`（B 列空占位）；`colIndex("AA1")==26` |
+| 123 无额外依赖 | `go.mod` | 直接依赖仅 `go-pty` + `gorilla/websocket`；office 解析用 `archive/zip`+`encoding/xml` |
+| 124 安全边界 | `file_preview_test.go`（9 项） | 默认模式可读任意目录（`TestFilePreviewDefaultModeAllowsAnyDirectory`）；收紧模式越权 403；raw 只服务图片白名单（文本 415）；svg 不当图（`TestFileRawRefusesSVG`）；目录当文件 400；nosniff |
+| 125 错误可解释 | `errors_quality_test.go`、`file_preview_test.go` | 不存在 404 且含「文件不存在」；目录 400 且含「目录」；损坏 office 422 且含「外部打开」；不暴露裸 `zip:` 错误 |
+| 126 真实文件验证 | `scripts/real-file-probe`（人工/CI 探针）、`scripts/gen-office-fixtures` | 真实 xlsx（3 表 57 行 19 列）、真实 docx（9 标题 42 段落 2 表格）、413 KB 大文档、中文版 Word 样式、空文档全部符合预期 |
+
+### 14.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| Go 单元/集成 | 398 |
+| 前端 Vitest | 77 |
+| E2E/API 套件 | 48 个 |
+| 文件预览专项 E2E | 52 项（`file-preview.mjs`） |
+| 真实文件探针 | 6 个真实文件（含 413 KB 大文档） |
+
+> **为什么这组验收值得单列**：这一轮的错误不在代码质量，而在**需求理解**。
+> 118 那条「面板里不得出现终端元信息」是把语义写成断言——只有这样才能防止
+> 下一次「技术上更准、语义上更错」的返工。
+
+## 15. 历史：v2.9.1 验收项映射（114~117，已作废）
+
+> **v3.0.0 说明**：以下四条针对 `/api/terminal/{id}/preview`（已移除）。
+> 相关测试（`vt_size_test.go` / `vt_real_test.go`）仍保留并在跑，
+> 因为「导出终端输出」路径仍在用同一个回放器；但右侧面板不再依赖它们。
+
+| 验收 | 断言位置 | 关键断言 |
+| :--- | :--- | :--- |
+| 114 按真实尺寸回放 | `vt_size_test.go`（5）、`vt_real_test.go`（2） | 交替屏取代早期帧；写满滚动；CJK 双宽占 2 列；真实 74 KB 抓包行长 ≤108 |
+| 115 三方对比钉住差异 | `vt_real_test.go` | 真实尺寸 19 行/最长 98；行长超 cols 即失败；早期宽帧不得残留 |
+| 116 不用调整就能读 | ~~`preview-visual.mjs`~~（已删除） | 现由 `file-preview.mjs` 的「txt 不折行」与「适应宽度」承担 |
+| 117 极端输入不崩 | `vt_size_test.go` / `vt_test.go` | 尺寸 0/负数/超大、`CSI 99999;99999H`、1 万换行均不 panic |

@@ -1,0 +1,346 @@
+<mxfile host="Electron" agent="dsh-drawio" pages="3">
+  <diagram id="p1-compare" name="P1 工作方式对比">
+    <mxGraphModel dx="910" dy="517" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t1" h="26" parent="1" style="fillColor=none;strokeColor=none;fontSize=18;fontStyle=1;align=left;verticalAlign=middle;html=1;whiteSpace=wrap;" value="工作方式的变化：从亲自执行，到委托干活，再到指挥调度" vertex="1" w="740" x="32" y="12">
+          <mxGeometry height="26" width="740" x="32" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="t2" h="18" parent="1" style="fillColor=none;strokeColor=none;fontSize=11;fontColor=#666666;align=left;verticalAlign=middle;html=1;whiteSpace=wrap;" value="同一个人、同样的时间，产出杠杆从「双手」迁移到「任务定义」，再迁移到「调度与验收体系」" vertex="1" w="740" x="32" y="38">
+          <mxGeometry height="18" width="740" x="32" y="38" as="geometry" />
+        </mxCell>
+        <mxCell id="hd0" h="40" parent="1" style="fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="对比维度" vertex="1" w="84" x="32" y="58">
+          <mxGeometry height="40" width="84" x="32" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="hdA" h="40" parent="1" style="fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="① 亲力亲为&lt;br&gt;（操作者）" vertex="1" w="218" x="116" y="58">
+          <mxGeometry height="40" width="218" x="116" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="hdB" h="40" parent="1" style="fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="② 委托 Agent 干活&lt;br&gt;（委托方）" vertex="1" w="218" x="334" y="58">
+          <mxGeometry height="40" width="218" x="334" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="hdC" h="40" parent="1" style="fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="③ 指挥调度&lt;br&gt;（指挥官）" vertex="1" w="218" x="552" y="58">
+          <mxGeometry height="40" width="218" x="552" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="r1l" h="46" parent="1" style="fillColor=#fafafa;strokeColor=#666666;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="角色" vertex="1" w="84" x="32" y="98">
+          <mxGeometry height="46" width="84" x="32" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="r1a" h="46" parent="1" style="fillColor=#fffbf0;strokeColor=#d6b656;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="自己就是生产者，每一步亲手完成" vertex="1" w="218" x="116" y="98">
+          <mxGeometry height="46" width="218" x="116" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="r1b" h="46" parent="1" style="fillColor=#f5f9ff;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="任务定义者 + 验收人，把一整件事交给一个 Agent" vertex="1" w="218" x="334" y="98">
+          <mxGeometry height="46" width="218" x="334" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="r1c" h="46" parent="1" style="fillColor=#f4fbf3;strokeColor=#82b366;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="目标拆解者 + 调度者 + 裁决人，管理多路并行工作流" vertex="1" w="218" x="552" y="98">
+          <mxGeometry height="46" width="218" x="552" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="r2l" h="54" parent="1" style="fillColor=#fafafa;strokeColor=#666666;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="动作" vertex="1" w="84" x="32" y="144">
+          <mxGeometry height="54" width="84" x="32" y="144" as="geometry" />
+        </mxCell>
+        <mxCell id="r2a" h="54" parent="1" style="fillColor=#fffbf0;strokeColor=#d6b656;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="写代码、查资料、改文档；注意力全程在实现细节" vertex="1" w="218" x="116" y="144">
+          <mxGeometry height="54" width="218" x="116" y="144" as="geometry" />
+        </mxCell>
+        <mxCell id="r2b" h="54" parent="1" style="fillColor=#f5f9ff;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="写清楚目标 / 边界 / 验收标准 → 等结果 → 检查结果" vertex="1" w="218" x="334" y="144">
+          <mxGeometry height="54" width="218" x="334" y="144" as="geometry" />
+        </mxCell>
+        <mxCell id="r2c" h="54" parent="1" style="fillColor=#f4fbf3;strokeColor=#82b366;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="拆任务、排优先级、并发派发、盯状态、中途干预、合并裁决" vertex="1" w="218" x="552" y="144">
+          <mxGeometry height="54" width="218" x="552" y="144" as="geometry" />
+        </mxCell>
+        <mxCell id="r3l" h="52" parent="1" style="fillColor=#fafafa;strokeColor=#666666;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="输入 → 输出" vertex="1" w="84" x="32" y="198">
+          <mxGeometry height="52" width="84" x="32" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="r3a" h="52" parent="1" style="fillColor=#fffbf0;strokeColor=#d6b656;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="想法 → 成品，全程依赖个人时间" vertex="1" w="218" x="116" y="198">
+          <mxGeometry height="52" width="218" x="116" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="r3b" h="52" parent="1" style="fillColor=#f5f9ff;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="任务包 → 单一交付物，上下文一次性交接" vertex="1" w="218" x="334" y="198">
+          <mxGeometry height="52" width="218" x="334" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="r3c" h="52" parent="1" style="fillColor=#f4fbf3;strokeColor=#82b366;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="目标 → 多路交付物 + 全局状态视图" vertex="1" w="218" x="552" y="198">
+          <mxGeometry height="52" width="218" x="552" y="198" as="geometry" />
+        </mxCell>
+        <mxCell id="r4l" h="60" parent="1" style="fillColor=#fafafa;strokeColor=#666666;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="工具形态" vertex="1" w="84" x="32" y="250">
+          <mxGeometry height="60" width="84" x="32" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="r4a" h="60" parent="1" style="fillColor=#fffbf0;strokeColor=#d6b656;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="编辑器、终端、浏览器：一切操作串行走" vertex="1" w="218" x="116" y="250">
+          <mxGeometry height="60" width="218" x="116" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="r4b" h="60" parent="1" style="fillColor=#f5f9ff;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="一个会话 / 一条指令 / 一份提示词，等待一个结果" vertex="1" w="218" x="334" y="250">
+          <mxGeometry height="60" width="218" x="334" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="r4c" h="60" parent="1" style="fillColor=#f4fbf3;strokeColor=#82b366;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="多会话与子智能体树、任务队列、看门狗、额度与用量面板、steer / interrupt" vertex="1" w="218" x="552" y="250">
+          <mxGeometry height="60" width="218" x="552" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="r5l" h="48" parent="1" style="fillColor=#fafafa;strokeColor=#666666;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="瓶颈" vertex="1" w="84" x="32" y="310">
+          <mxGeometry height="48" width="84" x="32" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="r5a" h="48" parent="1" style="fillColor=#fffbf0;strokeColor=#d6b656;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="个人时间与专注力" vertex="1" w="218" x="116" y="310">
+          <mxGeometry height="48" width="218" x="116" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="r5b" h="48" parent="1" style="fillColor=#f5f9ff;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="任务定义的清晰度、一次通过率" vertex="1" w="218" x="334" y="310">
+          <mxGeometry height="48" width="218" x="334" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="r5c" h="48" parent="1" style="fillColor=#f4fbf3;strokeColor=#82b366;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="验收带宽、调度粒度、上下文同步" vertex="1" w="218" x="552" y="310">
+          <mxGeometry height="48" width="218" x="552" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="r6l" h="62" parent="1" style="fillColor=#fafafa;strokeColor=#666666;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="能力要求" vertex="1" w="84" x="32" y="358">
+          <mxGeometry height="62" width="84" x="32" y="358" as="geometry" />
+        </mxCell>
+        <mxCell id="r6a" h="62" parent="1" style="fillColor=#fffbf0;strokeColor=#d6b656;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="专业能力" vertex="1" w="218" x="116" y="358">
+          <mxGeometry height="62" width="218" x="116" y="358" as="geometry" />
+        </mxCell>
+        <mxCell id="r6b" h="62" parent="1" style="fillColor=#f5f9ff;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="表达与抽象：把「会做」变成「会讲清楚让别人做」" vertex="1" w="218" x="334" y="358">
+          <mxGeometry height="62" width="218" x="334" y="358" as="geometry" />
+        </mxCell>
+        <mxCell id="r6c" h="62" parent="1" style="fillColor=#f4fbf3;strokeColor=#82b366;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="管理：目标拆解、过程观测、快速验证、果断止损" vertex="1" w="218" x="552" y="358">
+          <mxGeometry height="62" width="218" x="552" y="358" as="geometry" />
+        </mxCell>
+        <mxCell id="r7l" h="52" parent="1" style="fillColor=#fafafa;strokeColor=#666666;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="衡量指标" vertex="1" w="84" x="32" y="420">
+          <mxGeometry height="52" width="84" x="32" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="r7a" h="52" parent="1" style="fillColor=#fffbf0;strokeColor=#d6b656;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="产出质量与耗时" vertex="1" w="218" x="116" y="420">
+          <mxGeometry height="52" width="218" x="116" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="r7b" h="52" parent="1" style="fillColor=#f5f9ff;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="一次通过率、返工轮次" vertex="1" w="218" x="334" y="420">
+          <mxGeometry height="52" width="218" x="334" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="r7c" h="52" parent="1" style="fillColor=#f4fbf3;strokeColor=#82b366;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" value="吞吐量、指令命中率、人工介入时长占比" vertex="1" w="218" x="552" y="420">
+          <mxGeometry height="52" width="218" x="552" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="sumlbl" h="56" parent="1" style="fillColor=#fafafa;strokeColor=#666666;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" value="一句话" vertex="1" w="84" x="32" y="472">
+          <mxGeometry height="56" width="84" x="32" y="472" as="geometry" />
+        </mxCell>
+        <mxCell id="suma" h="56" parent="1" style="fillColor=#fffbf0;strokeColor=#d6b656;fontSize=11;align=center;verticalAlign=middle;fontStyle=1;html=1;whiteSpace=wrap;" value="做得越多，越快" vertex="1" w="218" x="116" y="472">
+          <mxGeometry height="56" width="218" x="116" y="472" as="geometry" />
+        </mxCell>
+        <mxCell id="sumb" h="56" parent="1" style="fillColor=#f5f9ff;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;fontStyle=1;html=1;whiteSpace=wrap;" value="讲得越清，越快" vertex="1" w="218" x="334" y="472">
+          <mxGeometry height="56" width="218" x="334" y="472" as="geometry" />
+        </mxCell>
+        <mxCell id="sumc" h="56" parent="1" style="fillColor=#f4fbf3;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;fontStyle=1;html=1;whiteSpace=wrap;" value="调度越稳，越快" vertex="1" w="218" x="552" y="472">
+          <mxGeometry height="56" width="218" x="552" y="472" as="geometry" />
+        </mxCell>
+        <mxCell id="note1" h="44" parent="1" style="fillColor=#fff2cc;strokeColor=#d6b656;rounded=1;fontSize=11;align=left;spacing=8;verticalAlign=middle;html=1;whiteSpace=wrap;" value="跃迁逻辑：① → ② 的本质是「把执行与判断分离」；② → ③ 的本质是「把单次委托升级为并行的工作流体系」，杠杆从 1× 变成 N×。" vertex="1" w="738" x="32" y="540">
+          <mxGeometry height="44" width="738" x="32" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="arr1" edge="1" parent="1" source="hdA" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=3;strokeColor=#9673a6;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="hdB" value="跃迁① 定义清楚任务">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="225.03" y="72.66" />
+              <mxPoint x="280" y="72.66" />
+              <mxPoint x="280" y="58.03" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="arr2" edge="1" parent="1" source="hdB" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=3;strokeColor=#82b366;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="hdC" value="跃迁② 并发 + 验收体系">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="508" y="70" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p2-delegate" name="P2 委托 Agent 干活">
+    <mxGraphModel dx="1400" dy="900" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p2t" value="委托 Agent 干活：先打包，再放手，必验收" style="fillColor=none;strokeColor=none;fontSize=18;fontStyle=1;align=left;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="32" y="12" w="740" h="28">
+          <mxGeometry x="32" y="12" width="740" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="p2h1" value="① 亲力亲为&lt;br&gt;&lt;font style=&quot;font-size:10px;font-weight:normal&quot;&gt;注意力在怎么做&lt;/font&gt;" style="fillColor=none;strokeColor=none;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;fontColor=#d6b656;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="48" w="220" h="40">
+          <mxGeometry x="40" y="48" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p2h2" value="② 委托 Agent&lt;br&gt;&lt;font style=&quot;font-size:10px;font-weight:normal&quot;&gt;注意力在做什么、做到什么程度&lt;/font&gt;" style="fillColor=none;strokeColor=none;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;fontColor=#6c8ebf;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="282" y="48" w="220" h="40">
+          <mxGeometry x="282" y="48" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p2h3" value="③ 指挥调度（见 P3）&lt;br&gt;&lt;font style=&quot;font-size:10px;font-weight:normal&quot;&gt;注意力在资源与裁决&lt;/font&gt;" style="fillColor=none;strokeColor=none;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;fontColor=#82b366;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="524" y="48" w="220" h="40">
+          <mxGeometry x="524" y="48" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p2a1" style="endArrow=block;strokeWidth=2;strokeColor=#d6b656;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="p2h1" target="p2h2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2a2" style="endArrow=block;strokeWidth=2;strokeColor=#6c8ebf;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="p2h2" target="p2h3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl1" value="任务包 · 四要素" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;align=left;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="106" w="214" h="22">
+          <mxGeometry x="40" y="106" width="214" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="目标与背景：做成什么，为什么做" style="rounded=1;fillColor=#eef4fd;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="130" w="214" h="42">
+          <mxGeometry x="40" y="130" width="214" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="范围与边界：允许改哪里，禁止碰什么" style="rounded=1;fillColor=#eef4fd;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="176" w="214" h="42">
+          <mxGeometry x="40" y="176" width="214" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="验收标准：怎么算合格，证据是什么" style="rounded=1;fillColor=#eef4fd;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="222" w="214" h="42">
+          <mxGeometry x="40" y="222" width="214" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="上下文与资源：文件、口令、约定在哪" style="rounded=1;fillColor=#eef4fd;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="268" w="214" h="42">
+          <mxGeometry x="40" y="268" width="214" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl2" value="委托闭环" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;align=left;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="278" y="106" w="484" h="22">
+          <mxGeometry x="278" y="106" width="484" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="定目标" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="278" y="132" w="104" h="46">
+          <mxGeometry x="278" y="132" width="104" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="打包任务" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="406" y="132" w="104" h="46">
+          <mxGeometry x="406" y="132" width="104" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="Agent 执行" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="534" y="132" w="104" h="46">
+          <mxGeometry x="534" y="132" width="104" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" value="验收 / 打回" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="662" y="132" w="100" h="46">
+          <mxGeometry x="662" y="132" width="100" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" value="澄清" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#6c8ebf;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" value="下发" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#6c8ebf;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" value="交付物" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#6c8ebf;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f4" value="未达标 · 带证据打回重做" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#b85450;dashed=1;fontSize=10;labelBackgroundColor=#ffffff;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="1" source="s4" target="s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="712" y="256" />
+              <mxPoint x="586" y="256" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="g1" value="适合委托&lt;br&gt;· 边界清晰、验收标准明确&lt;br&gt;· 重复劳动 / 批量处理 / 并行探索&lt;br&gt;· 你能一眼判断对错" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=left;spacing=6;verticalAlign=top;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="278" y="286" w="236" h="96">
+          <mxGeometry x="278" y="286" width="236" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="g2" value="自己把控&lt;br&gt;· 需求判断、优先级、最终裁决&lt;br&gt;· 不可逆操作：删除、发布、付款&lt;br&gt;· 你没能力验收的事，别委托" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=left;spacing=6;verticalAlign=top;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="526" y="286" w="236" h="96">
+          <mxGeometry x="526" y="286" width="236" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl3" value="任务粒度标尺" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;align=left;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="392" w="214" h="22">
+          <mxGeometry x="40" y="392" width="214" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="gran" value="太碎：逐步遥控，比自己干还慢，上下文成本高&lt;br&gt;合适：一个可独立验收的完整小目标&lt;br&gt;偏大：整模块 / 整项目，返工代价高&lt;br&gt;经验：先小步验证，跑通后逐步放大委托半径" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="416" w="214" h="112">
+          <mxGeometry x="40" y="416" width="214" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="p2band" value="委托失败的三个典型原因：一句话任务没有验收标准 ｜ 逐步遥控（等于自己干两遍） ｜ 不验收直接交付" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="544" w="722" h="40">
+          <mxGeometry x="40" y="544" width="722" height="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p3-command" name="P3 指挥调度艺术">
+    <mxGraphModel dx="1400" dy="900" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p3t" value="指挥调度艺术：把自己从执行链里摘出来" style="fillColor=none;strokeColor=none;fontSize=18;fontStyle=1;align=left;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="32" y="12" w="740" h="28">
+          <mxGeometry x="32" y="12" width="740" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="p3h1" value="① 亲力亲为&lt;br&gt;&lt;font style=&quot;font-size:10px;font-weight:normal&quot;&gt;一个人串行&lt;/font&gt;" style="fillColor=none;strokeColor=none;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;fontColor=#d6b656;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="40" y="48" w="220" h="40">
+          <mxGeometry x="40" y="48" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p3h2" value="② 委托 Agent&lt;br&gt;&lt;font style=&quot;font-size:10px;font-weight:normal&quot;&gt;1 次委托 = 1 路等待&lt;/font&gt;" style="fillColor=none;strokeColor=none;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;fontColor=#6c8ebf;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="282" y="48" w="220" h="40">
+          <mxGeometry x="282" y="48" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p3h3" value="③ 指挥调度&lt;br&gt;&lt;font style=&quot;font-size:10px;font-weight:normal&quot;&gt;1 个大脑 = N 路并发&lt;/font&gt;" style="fillColor=none;strokeColor=none;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;fontColor=#82b366;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="524" y="48" w="220" h="40">
+          <mxGeometry x="524" y="48" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p3a1" style="endArrow=block;strokeWidth=2;strokeColor=#d6b656;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="p3h1" target="p3h2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3a2" style="endArrow=block;strokeWidth=2;strokeColor=#6c8ebf;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="p3h2" target="p3h3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l1" value="指挥层" style="fillColor=none;strokeColor=none;fontSize=11;fontStyle=1;fontColor=#666666;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="44" y="148" w="64" h="56">
+          <mxGeometry x="44" y="148" width="64" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="cmd1" value="指挥官：目标拆解 · 优先级排序 · 结果裁决&lt;br&gt;&lt;font style=&quot;font-size:10px;font-weight:normal&quot; color=&quot;#666666&quot;&gt;只在关键节点介入，不亲自执行任何一步&lt;/font&gt;" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;align=left;spacing=6;verticalAlign=middle;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="120" y="140" w="460" h="72">
+          <mxGeometry x="120" y="140" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value="调度层" style="fillColor=none;strokeColor=none;fontSize=11;fontStyle=1;fontColor=#666666;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="44" y="264" w="64" h="56">
+          <mxGeometry x="44" y="264" width="64" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="sc1" value="任务队列 + 依赖关系" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="120" y="246" w="104" h="92">
+          <mxGeometry x="120" y="246" width="104" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="sc2" value="并发上限&lt;br&gt;额度 / 成本" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="236" y="246" w="104" h="92">
+          <mxGeometry x="236" y="246" width="104" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="sc3" value="上下文与&lt;br&gt;事实同步" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="352" y="246" w="104" h="92">
+          <mxGeometry x="352" y="246" width="104" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="sc4" value="状态看板&lt;br&gt;看门狗" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="468" y="246" w="112" h="92">
+          <mxGeometry x="468" y="246" width="112" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="执行层" style="fillColor=none;strokeColor=none;fontSize=11;fontStyle=1;fontColor=#666666;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="44" y="412" w="64" h="80">
+          <mxGeometry x="44" y="412" width="64" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ag1" value="Agent A 编码&lt;br&gt;&lt;font style=&quot;font-size:10px&quot; color=&quot;#666666&quot;&gt;running&lt;/font&gt;" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="120" y="382" w="104" h="80">
+          <mxGeometry x="120" y="382" width="104" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ag2" value="Agent B 检索调研&lt;br&gt;&lt;font style=&quot;font-size:10px&quot; color=&quot;#666666&quot;&gt;running&lt;/font&gt;" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="236" y="382" w="104" h="80">
+          <mxGeometry x="236" y="382" width="104" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ag3" value="Agent C 审查对抗&lt;br&gt;&lt;font style=&quot;font-size:10px&quot; color=&quot;#666666&quot;&gt;idle&lt;/font&gt;" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="352" y="382" w="104" h="80">
+          <mxGeometry x="352" y="382" width="104" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ag4" value="Agent D 测试验证&lt;br&gt;&lt;font style=&quot;font-size:10px&quot; color=&quot;#666666&quot;&gt;blocked&lt;/font&gt;" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="468" y="382" w="112" h="80">
+          <mxGeometry x="468" y="382" width="112" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ca1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;startArrow=classic;strokeColor=#9673a6;html=1;exitX=0.17;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="cmd1" target="sc1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ca2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;startArrow=classic;strokeColor=#9673a6;html=1;exitX=0.42;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="cmd1" target="sc2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ca3" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;startArrow=classic;strokeColor=#9673a6;html=1;exitX=0.67;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="cmd1" target="sc3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ca4" value="派发 / 观测" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;startArrow=classic;strokeColor=#9673a6;fontSize=10;labelBackgroundColor=#ffffff;html=1;exitX=0.92;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="cmd1" target="sc4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sa1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#82b366;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sc1" target="ag1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sa2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#82b366;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sc2" target="ag2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sa3" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#82b366;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sc3" target="ag3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sa4" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#82b366;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="sc4" target="ag4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fb" value="产物 · 状态 · 阻塞" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;dashed=1;strokeColor=#82b366;fontSize=10;labelBackgroundColor=#ffffff;html=1;exitX=0;exitY=0.3;entryX=0;entryY=0.7;" edge="1" parent="1" source="ag1" target="cmd1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="96" y="406" />
+              <mxPoint x="96" y="190" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ivt" value="干预手段（对运行中的回合）" style="fillColor=none;strokeColor=none;fontSize=13;fontStyle=1;fontColor=#333333;align=left;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="604" y="240" w="160" h="24">
+          <mxGeometry x="604" y="240" width="160" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="iv1" value="steer 追加指令：不改方向，补充要求" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="604" y="266" w="160" h="42">
+          <mxGeometry x="604" y="266" width="160" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="iv2" value="interrupt 中断：方向错了立即止损" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="604" y="312" w="160" h="42">
+          <mxGeometry x="604" y="312" width="160" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="iv3" value="改派 / 重试：任务转给更合适的 Agent" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="604" y="358" w="160" h="42">
+          <mxGeometry x="604" y="358" width="160" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="iv4" value="回滚：回到已知正确的状态重来" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="604" y="404" w="160" h="42">
+          <mxGeometry x="604" y="404" width="160" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="fail3" value="两种失败模式：&lt;b&gt;微操&lt;/b&gt;（每步都盯 = 没放手）与 &lt;b&gt;放任&lt;/b&gt;（不看状态不验收 = 失去控制）。指挥 = 放手执行 + 抓住标准。" style="rounded=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=left;spacing=6;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="604" y="148" w="160" h="80">
+          <mxGeometry x="604" y="148" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p3band" value="调度五原则：给上下文而非重复指令 ｜ 委托任务，不委托信任 ｜ 先定验收方式再开工 ｜ 单一事实源 ｜ 检查点比实时监控更省注意力" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;html=1;whiteSpace=wrap;" vertex="1" parent="1" x="120" y="494" w="644" h="44">
+          <mxGeometry x="120" y="494" width="644" height="44" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,340 @@
+{
+  "gateway": {
+    "mode": "unified",
+    "default": "custom",
+    "localUrl": "http://127.0.0.1:8890",
+    "token": "fusion-local",
+    "injectEnv": true,
+    "providers": [
+      {
+        "id": "custom",
+        "name": "自定义提供方",
+        "baseUrl": "https://api.example.com/v1",
+        "apiKey": "",
+        "models": [
+          "your-model-name"
+        ],
+        "enabled": true,
+        "priority": 0,
+        "custom": true,
+        "protocol": "both",
+        "authStyle": "",
+        "headers": {}
+      },
+      {
+        "id": "openai",
+        "name": "OpenAI",
+        "baseUrl": "https://api.openai.com/v1",
+        "apiKey": "",
+        "models": [
+          "gpt-4o",
+          "gpt-4o-mini",
+          "o3-mini"
+        ],
+        "enabled": false,
+        "priority": 1,
+        "custom": false,
+        "protocol": "openai",
+        "authStyle": "",
+        "headers": {}
+      },
+      {
+        "id": "anthropic",
+        "name": "Anthropic",
+        "baseUrl": "https://api.anthropic.com",
+        "apiKey": "",
+        "models": [
+          "claude-sonnet-4-20250514",
+          "claude-opus-4-20250514",
+          "claude-haiku-4-20250514"
+        ],
+        "enabled": false,
+        "priority": 2,
+        "custom": false,
+        "protocol": "anthropic",
+        "authStyle": "",
+        "headers": {}
+      },
+      {
+        "id": "google",
+        "name": "Google Gemini",
+        "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "apiKey": "",
+        "models": [
+          "gemini-2.5-pro",
+          "gemini-2.5-flash"
+        ],
+        "enabled": false,
+        "priority": 3,
+        "custom": false,
+        "protocol": "openai",
+        "authStyle": "",
+        "headers": {}
+      },
+      {
+        "id": "xai",
+        "name": "xAI Grok",
+        "baseUrl": "https://api.x.ai/v1",
+        "apiKey": "",
+        "models": [
+          "grok-4",
+          "grok-3"
+        ],
+        "enabled": false,
+        "priority": 4,
+        "custom": false,
+        "protocol": "openai",
+        "authStyle": "",
+        "headers": {}
+      },
+      {
+        "id": "deepseek",
+        "name": "DeepSeek",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "apiKey": "",
+        "models": [
+          "deepseek-chat",
+          "deepseek-reasoner"
+        ],
+        "enabled": false,
+        "priority": 5,
+        "custom": false,
+        "protocol": "openai",
+        "authStyle": "",
+        "headers": {}
+      },
+      {
+        "id": "moonshot",
+        "name": "Moonshot Kimi",
+        "baseUrl": "https://api.moonshot.cn/v1",
+        "apiKey": "",
+        "models": [
+          "kimi-k2",
+          "moonshot-v1-auto"
+        ],
+        "enabled": false,
+        "priority": 6,
+        "custom": false,
+        "protocol": "openai",
+        "authStyle": "",
+        "headers": {}
+      },
+      {
+        "id": "minimax",
+        "name": "MiniMax",
+        "baseUrl": "https://api.minimax.chat/v1",
+        "apiKey": "",
+        "models": [
+          "MiniMax-M1"
+        ],
+        "enabled": false,
+        "priority": 7,
+        "custom": false,
+        "protocol": "openai",
+        "authStyle": "",
+        "headers": {}
+      }
+    ]
+  },
+  "agents": [
+    {
+      "id": "fusion",
+      "name": "Fusion Agent（自带）",
+      "command": "__self__",
+      "args": "",
+      "description": "面板内置自研 Agent，无需安装，可代理修复/升级其它 Agent",
+      "icon": "🫧",
+      "builtin": true,
+      "model": "your-model-name",
+      "providerId": "custom",
+      "env": {}
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "command": "claude",
+      "args": "",
+      "description": "Anthropic 官方终端代理，复杂长程任务强",
+      "icon": "🧠",
+      "builtin": true,
+      "model": "your-model-name",
+      "providerId": "custom",
+      "env": {}
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "command": "codex",
+      "args": "",
+      "description": "OpenAI 官方 Rust 原生代理，启动快",
+      "icon": "🤖",
+      "builtin": true,
+      "model": "",
+      "providerId": "",
+      "env": {}
+    },
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI",
+      "command": "gemini",
+      "args": "",
+      "description": "免费额度高，100 万 Token 超大上下文",
+      "icon": "✨",
+      "builtin": true,
+      "model": "",
+      "providerId": "",
+      "env": {}
+    },
+    {
+      "id": "grok",
+      "name": "Grok Build",
+      "command": "grok",
+      "args": "",
+      "description": "xAI 出品，多子代理并行、无头模式",
+      "icon": "🚀",
+      "builtin": true,
+      "model": "your-model-name",
+      "providerId": "custom",
+      "env": {}
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "command": "opencode",
+      "args": "",
+      "description": "模型无关开源代理，隐私优先",
+      "icon": "🔧",
+      "builtin": true,
+      "model": "",
+      "providerId": "",
+      "env": {}
+    },
+    {
+      "id": "pi",
+      "name": "Pi",
+      "command": "pi",
+      "args": "",
+      "description": "极简主义，仅 4 个核心工具",
+      "icon": "🍰",
+      "builtin": true,
+      "model": "",
+      "providerId": "",
+      "env": {}
+    },
+    {
+      "id": "openclaw",
+      "name": "OpenClaw",
+      "command": "openclaw",
+      "args": "",
+      "description": "JSON 配置多角色 Agent 编排",
+      "icon": "🐙",
+      "builtin": true,
+      "model": "",
+      "providerId": "",
+      "env": {}
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes",
+      "command": "hermes",
+      "args": "--tui",
+      "description": "内置 5 人 AI 团队，白盒可观测",
+      "icon": "🛡️",
+      "builtin": true,
+      "model": "",
+      "providerId": "",
+      "env": {}
+    },
+    {
+      "id": "minimax-code",
+      "name": "MiniMax Code",
+      "command": "minimax",
+      "args": "",
+      "description": "桌面端优先的通用工作流自动化",
+      "icon": "🎯",
+      "builtin": true,
+      "model": "",
+      "providerId": "",
+      "env": {}
+    },
+    {
+      "id": "kimi-code",
+      "name": "Kimi Code",
+      "command": "kimi",
+      "args": "",
+      "description": "月之暗面官方终端 Agent",
+      "icon": "🌙",
+      "builtin": true,
+      "model": "",
+      "providerId": "",
+      "env": {}
+    },
+    {
+      "id": "dsh",
+      "name": "DeepSeek Harness",
+      "command": "dsh",
+      "args": "--profile web --no-open --port 0",
+      "description": "万物皆插件的可定制运行时（终端启动本地 Web UI）",
+      "icon": "🐋",
+      "builtin": true,
+      "model": "your-model-name",
+      "providerId": "custom",
+      "env": {}
+    },
+    {
+      "id": "antigravity-key",
+      "name": "Antigravity（免 Google 登录·走网关）",
+      "command": "gemini",
+      "args": "",
+      "description": "以 gemini CLI 承载 Antigravity 系列能力：API Key 直连面板网关，无需 Google 账号",
+      "icon": "🛰️",
+      "builtin": true,
+      "model": "",
+      "providerId": "",
+      "env": {}
+    }
+  ],
+  "tree": [],
+  "keepAlive": {
+    "enabled": true,
+    "files": []
+  },
+  "promptRules": {
+    "enabled": true,
+    "text": "",
+    "scope": "all"
+  },
+  "inspector": {
+    "enabled": true,
+    "intervalMinutes": 10,
+    "agentId": "fusion",
+    "lookbackMinutes": 10,
+    "autoFix": true,
+    "notify": false
+  },
+  "shell": "",
+  "listen": "127.0.0.1:8890",
+  "webDist": "web/dist",
+  "exportsDir": "exports",
+  "dataDir": "data",
+  "defaultAgentId": "fusion",
+  "repairAgentId": "fusion",
+  "auth": {
+    "enabled": true,
+    "localBypass": false,
+    "sessionHours": 72,
+    "totpRequired": false,
+    "issuer": "goFusionAgent",
+    "loginPromptMigrated": true
+  },
+  "filePreview": {
+    "restrictToBindings": false,
+    "maxTextBytes": 1048576
+  },
+  "permissions": {
+    "mode": "default",
+    "allowDestructive": false,
+    "syncToExternal": true
+  },
+  "version": 9
+}

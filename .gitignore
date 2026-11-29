@@ -1,0 +1,38 @@
+# ---- 构建产物 ----
+/fusionagent
+/fusionagent.exe
+/fusionagent.exe~
+/fusionagent-linux*
+/fusionagent-macos*
+/tmp_test_build.exe
+
+# 前端构建产物（由 build.bat / build.sh 生成）
+/web/dist/
+
+# 发布包
+/dist/
+
+# ---- 运行时数据（含 API Key / SQLite / 导出 / 日志）----
+/config/config.json
+/config/config.json.*
+!/config/config.example.json
+/data/
+/exports/
+/logs/
+/ui-out.txt
+/ui-out.txt.bak
+/exports/
+
+# ---- 私有资料，不随开源发布 ----
+/_internal/
+/.fusion/
+
+# ---- 依赖与测试产物 ----
+/node_modules/
+/web/node_modules/
+/web/test-results/
+/web/playwright-report/
+*.log
+# E2E 运行截图
+/web/e2e/shots/
+/web/*.png

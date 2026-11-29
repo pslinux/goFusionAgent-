@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>融合Agent · 文档中心</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --border:#262b36; --text:#e6e8ee; --dim:#8b93a7; --accent:#4f8cff; --green:#3fb950; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; line-height:1.7; }
+  .wrap { max-width:960px; margin:0 auto; padding:48px 28px 80px; }
+  h1 { color:var(--accent); font-size:28px; border-bottom:2px solid var(--border); padding-bottom:12px; }
+  .tagline { color:var(--dim); margin:8px 0 28px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:18px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:20px; text-decoration:none; color:var(--text); transition:.15s; display:block; }
+  .card:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .card .emoji { font-size:26px; }
+  .card h3 { margin:10px 0 6px; color:#a9c8ff; }
+  .card p { color:var(--dim); font-size:13px; margin:0 0 12px; min-height:38px; }
+  .links { display:flex; gap:10px; font-size:12px; flex-wrap:wrap; }
+  .links span { background:#0e1116; border:1px solid var(--border); color:var(--accent); padding:3px 10px; border-radius:20px; }
+  .foot { margin-top:40px; color:var(--dim); font-size:13px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧩 融合Agent · 文档中心</h1>
+  <p class="tagline">多 Agent 工具整合面板 —— Go + Vue，左侧目录树 + 多 Tab 终端 + 统一模型网关。版本 v2.6.0 ｜ 2026-11-18</p>
+
+  <div class="grid">
+    <a class="card" href="需求.html">
+      <div class="emoji">📋</div>
+      <h3>需求文档</h3>
+      <p>项目背景、目标、功能/非功能需求、用例、界面与 API 概览、验收标准。</p>
+      <div class="links"><span>需求.html</span><span>需求.md</span><span>需求.txt</span></div>
+    </a>
+
+    <a class="card" href="过程.html">
+      <div class="emoji">🛠</div>
+      <h3>过程文档</h3>
+      <p>架构设计、模块划分、技术选型、Go 后端与 Vue 前端开发过程、遇到的问题。</p>
+      <div class="links"><span>过程.html</span><span>过程.md</span><span>过程.txt</span></div>
+    </a>
+
+    <a class="card" href="部署.html">
+      <div class="emoji">🚀</div>
+      <h3>部署文档</h3>
+      <p>环境要求、一键构建、部署目录、配置说明、平台差异、反向代理与安全。</p>
+      <div class="links"><span>部署.html</span><span>部署.md</span><span>部署.txt</span></div>
+    </a>
+
+    <a class="card" href="测试.html">
+      <div class="emoji">🧪</div>
+      <h3>测试文档</h3>
+      <p>v3.6.1 实测：Go 480 个测试函数 + Vitest 86 + 43 个 E2E/API 套件；含三层断言、桩上游穿透与六道静态门禁。</p>
+      <div class="links"><span>测试.html</span><span>测试.md</span><span>测试.txt</span></div>
+    </a>
+
+    <a class="card" href="需求测试对应矩阵.html">
+      <div class="emoji">🧭</div>
+      <h3>需求测试对应矩阵</h3>
+      <p>185 条有效验收项（1~193，作废 8）→ 套件 → 断言逐条映射，机器核对全覆盖、无悬空引用。</p>
+      <div class="links"><span>需求测试对应矩阵.html</span><span>需求测试对应矩阵.md</span><span>需求测试对应矩阵.txt</span></div>
+    </a>
+
+    <a class="card" href="审计.html">
+      <div class="emoji">🔍</div>
+      <h3>审计文档</h3>
+      <p>交付物清单、功能/非功能需求核对、代码质量、安全审计、遗留风险与建议。</p>
+      <div class="links"><span>审计.html</span><span>审计.md</span><span>审计.txt</span></div>
+    </a>
+
+    <a class="card" href="总结.html">
+      <div class="emoji">📄</div>
+      <h3>总结文档</h3>
+      <p>跨全部文档的一页纸总览：项目概览、核心能力、需求全景、研发过程、部署运维、测试体系与风险建议。</p>
+      <div class="links"><span>总结.html</span><span>总结.md</span><span>总结.txt</span></div>
+    </a>
+
+    <a class="card" href="提示词-系统工程模板.html">
+      <div class="emoji">✍️</div>
+      <h3>提示词 · 系统工程模板</h3>
+      <p>怎么提问才能一次做对：六要素（对象/动作/边界/验收/失败处理/数据源）、五个可复制模板、五种失败模式、实战对照表。</p>
+      <div class="links"><span>提示词-系统工程模板.html</span><span>提示词-系统工程模板.md</span><span>提示词-系统工程模板.txt</span></div>
+    </a>
+  </div>
+
+  <p class="foot">— 融合Agent 文档中心 · 需求 / 过程 / 部署 / 测试 / 矩阵 / 审计 / 总结 / 提示词模板 —</p>
+</div>
+</body>
+</html>

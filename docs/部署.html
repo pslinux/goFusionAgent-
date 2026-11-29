@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>部署文档 · 融合Agent</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --border:#262b36; --text:#e6e8ee; --dim:#8b93a7; --accent:#4f8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; line-height:1.7; }
+  .wrap { max-width:900px; margin:0 auto; padding:40px 28px 80px; }
+  h1 { color:var(--accent); border-bottom:2px solid var(--border); padding-bottom:10px; }
+  h2 { color:#7fb0ff; border-left:4px solid var(--accent); padding-left:10px; margin-top:36px; }
+  h3 { color:#a9c8ff; }
+  code { background:#0b0d11; border:1px solid var(--border); border-radius:4px; padding:1px 6px; font-size:.9em; color:#9ece6a; }
+  pre { background:#0b0d11; border:1px solid var(--border); border-radius:8px; padding:16px; overflow-x:auto; color:#9ece6a; }
+  table { border-collapse:collapse; width:100%; margin:16px 0; font-size:14px; }
+  th, td { border:1px solid var(--border); padding:8px 12px; text-align:left; }
+  th { background:var(--panel); color:#a9c8ff; }
+  ul, ol { padding-left:22px; }
+  blockquote { border-left:3px solid var(--accent); margin:16px 0; padding:6px 16px; background:#12151c; color:var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="meta" style="color:var(--dim);font-size:14px;margin-bottom:24px">TASK-001 ｜ DOC-003 ｜ VER-4.1.1 ｜ 2026-11-14</div>
+<h1>部署文档 · 融合Agent</h1>
+<blockquote><strong>TASK-ID</strong>：TASK-001 ｜ <strong>DOC-ID</strong>：DOC-003 ｜ <strong>版本</strong>：VER-4.1.1 ｜ <strong>内容指纹</strong>：FP-39d481<br /><strong>状态</strong>：生效 ｜ <strong>关键词</strong>：TAG-部署、TAG-发布、TAG-认证、TAG-SQLite、TAG-Agent内核、TAG-命令行对齐、TAG-会话保持、TAG-技能导入、TAG-文件预览、TAG-生成物、TAG-打开方式、TAG-全部同意、TAG-需求核对、TAG-树形目录、TAG-文件夹预览、TAG-步骤清单、TAG-工作流编排 ｜ <strong>日期</strong>：2026-11-28<br /><strong>变更说明</strong>：<strong>v4.1.1 三包已重出（2026-11-28）</strong>：<code>dist/release/</code> 现为 <strong>4.1.1</strong>，含 v4.1.0 界面重构与<br />v4.1.1 性能修复；SHA256 逐条复算 OK、tar 权限位正确、Windows/WSL 双端真跑、<br />包内能力 <code>verify-package.mjs</code> <strong>23/23</strong>，详表见 §0.1d。<br /><strong>变更说明</strong>：<strong>v4.1.1 性能修复（不影响部署形态）</strong>：<code>/api/agents/versions</code> 改为并发 + 15s 缓存<br />（首次 15~32s → 6.1s、命中 0.01s、<code>?fresh=1</code> 强制刷新）；smoke 超时降级 <code>skip</code>；<br />「按需升级」只在 <code>version</code> 项失败时执行。（三包已于 2026-11-28 按 4.1.1 重出，见 §0.1d。）<br /><strong>变更说明</strong>：<strong>v4.1.0 界面信息架构重构（部署无变化）</strong>：无新增配置项、无迁移脚本，<br />旧配置文件可直接沿用；设置中心 5 分类都是既有页面的复用，<code>/api/*</code> 路径未变。<br /><strong>变更说明</strong>：<strong>v4.0.0 重出三包（2026-11-27）</strong>：三平台交叉编译 + SHA256 + tar 权限位 +<br />Windows/WSL 双端真跑 + 包内能力验收（<code>scripts/verify-package.mjs</code> 16/16）全部通过，详表见 §0.1c。<br /><strong>顺带修掉一处真缺陷</strong>：包内脱敏配置样例的 <code>version</code> 还写着 <strong>6</strong>（v3.6.x 时代），而<br /><code>config.CurrentVersion</code> 已是 <strong>9</strong> —— 程序能启动（Normalize 会抬版本），但**每次启动都重跑<br />v8/v9 迁移**，把用户关掉的 keepAlive / inspector 又强制打开。<code>release.ps1</code>、<code>release.sh</code>、<br />本文配置表三处一起改成 9，并把该数字纳入 <code>doc-numbers.mjs</code> 机器核对（已做注入 v6 的反向验证）。<br />旧包留档在 <code>dist/archive/v3.6.1/</code>。<br /><strong>变更说明</strong>：<strong>v4.0.0 对齐 Antigravity CLI 1.5.16</strong>：面板版本 <code>3.6.1</code> → <strong><code>4.0.0</code></strong>（<code>/api/version</code> 同步）；<br />一键测试新增 <code>e2e/v4-steps.mjs</code>（第 5 步内，排在 <code>goal-audit</code> 之后），E2E 套件 43 → <strong>44</strong>；<br />无需改动配置结构（新设置项 <code>compactAt</code> / <code>showThinking</code> 都可缺省，缺省即旧行为）。<br />新增技能目录 <code>~/.agents/skills</code> 会被自动发现，<strong>不需要</strong>在部署步骤里创建它。<br /><strong>变更说明</strong>：<strong>v3.6.1 打包链路修复（同日补）</strong>：<code>release.ps1</code> 加 UTF-8 BOM（PowerShell 5.1 按 GBK 解析中文注释直接语法报错）；<br /><code>tar.gz</code> 改用 <code>scripts/pack-tarball.mjs</code>（Windows bsdtar 不写 Unix 权限位 → Linux 上二进制不可执行）；<br /><code>start.bat</code> 改纯 ASCII；<code>release.sh</code> 转 LF 并把配置样例对齐 3.6.x（<code>auth.enabled=true</code> / <code>version 6</code>）。新增 §0.1a。<br /><strong>变更说明</strong>：<strong>2026-11-24 复检</strong>：§0.1a 补第 4 行 —— 交付前清单里的 <code>docfp.ps1 -Check docs/*.md</code> 自身跑不通（<code>-File</code> 不展开通配符 + 脚本无 BOM），已修脚本并做反向验证。<br /><strong>变更说明</strong>：<strong>v3.6.1 一键测试新增第 0f 步 <code>check-vue-template-refs.mjs</code></strong>，<br />分项补 <code>preview-tree-v361.mjs</code>（23 项）；E2E 42 → <strong>43</strong> 套件。<br /><strong>变更说明</strong>：<strong>v3.6.0 分项测试补 <code>tree-v36.mjs</code>（21 项，排 <code>tree-suite.mjs</code> 之后）</strong>，<br />一键测试 E2E 实际执行套件由 41 → <strong>42</strong>（旧口径 52/53 是目录文件数，含探针与辅助脚本，已纠正）；<br />说明「为什么不能只靠 tree-suite」：<br />它跑在本项目上，目录恰好不够深时「深层代码缺失」也不会失败。<br /><strong>变更说明</strong>：<strong>v3.5.0 新增 §5.17「交付前的文档核对」</strong>（原编号 5.15 与「巡检配置」重号，2026-11-24 复检时改为 5.17）。<br />内容：<code>audit-requirements</code> 的用法与四个检查项、<br />一键测试步骤顺序、<code>reset-password</code> 的自救流程与验证方式）；后端 479 / 前端 86 / E2E 52 套件。<br /><strong>v3.4.0 新增 §6.5h「全部同意」</strong>（会话级放行、与全局权限策略的区别、<br /><code>deny</code>/计划模式边界、排错四条）；后端 465 / 前端 86 / E2E 52 套件。<br /><strong>v3.3.0 新增 §6.5g「打开方式与所在目录文件树」</strong>（候选探测来源、白名单边界、<br />四平台/三形态的启动命令、<code>/api/file/{open-with,tree,reveal,download}</code> 接口、排错五条）；<br />后端 449 / 前端 86 / E2E 51 套件。<br /><strong>v3.2.0 新增 §6.5f「Agent 生成的文件」</strong>（台账位置、<code>/api/artifacts</code> 三个接口、<br />扫描参数与上限、排错三条）；后端 436 / 前端 86 / E2E 50 套件。<br /><strong>v3.1.0 新增 §5.14「默认 Agent 权限」</strong>（<code>permissions</code> 配置、<br />三条生效路径、各 CLI 参数映射实测表、不覆盖用户显式选择的规则）；原巡检/自检小节顺延为 §5.15/§5.16。<br /><strong>v3.0.0 重写 §5.13 / §6.5e「文件预览」</strong>：右侧面板改为浏览左侧选中的文件<br />（md/txt/代码/csv/xlsx/docx/图片），新增 <code>filePreview</code> 配置（<code>restrictToBindings</code> / <code>maxTextBytes</code>）<br />与「为什么能看清 office 内容」的实现说明；后端 398 / 前端 77 / E2E 48 套件。<br />v2.8.0 新增 §5.13「终端预览与外部打开」、§5.14「巡检配置」（12 项确定性检查与排错）、<br />v2.9.0 新增 §5.15「核验与自检脚本」与 §12.x 排错增补（超时/大目录/配置回滚）。<br />§6.5e「右侧预览」操作；测试数字 后端 321 / 前端 59 / E2E 31 套件 1043。<br />v2.9.1 §6.5e 追加「预览为什么能看清终端画面」（按真实 cols/rows 回放）+ §12 排错补两条<br />（预览比终端少内容 / 预览仍错位）；测试数字 后端 369 / 前端 75 / E2E 37 套件。<br />v2.7.1 新增 §5.11「提示词规则」与 §5.12「技能导入」、§6.5c/d；§6.1 补终端全屏操作。<br />v2.7.0 新增 §5.10「会话保持注入」（文件布局、环境变量清单、开关与迁移、关闭语义、排错）。<br />v2.6.1 校正 §3.2 分项测试命令的数字（后端 271 / 前端 55 / UI 56 / API 47）。<br />v2.6.0 新增 §5.9 命令行与 agy 1.5.10 对齐（6 个新 flag、2 个子命令、17 个 REPL 命令的用法与示例、<br />与 agy 的有意差异表）；补充 <code>-c &lt;id&gt;</code> 误用的正确写法。</blockquote>
+<hr />
+<h2>0. 交付形态（v2.0 新增）</h2>
+<table>
+<thead><tr><th>形态</th><th>说明</th></tr></thead>
+<tbody><tr><td>单文件可执行</td><td><code>fusionagent(.exe)</code>，<code>CGO_ENABLED=0</code> 构建，含内置自研 Agent</td></tr><tr><td>解压即用包</td><td><code>fusionagent-&lt;ver&gt;-&lt;os&gt;-&lt;arch&gt;.zip</code> / <code>.tar.gz</code>，内含 <code>config.json</code>、<code>web-dist/</code>、<code>start.sh</code>/<code>start.bat</code>、<code>DEPLOY.md</code>、<code>README.md</code></td></tr><tr><td>校验</td><td>同目录 <code>SHA256SUMS.txt</code> 与 <code>release.json</code>（版本 / commit / 构建时间 / Go 版本）</td></tr></tbody>
+</table>
+<h3>0.1 本地构建发布包</h3>
+<pre data-lang="powershell"># Windows（版本号默认取 internal/api/server.go 的 Version，当前 4.0.0）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1
+# 显式指定版本： -Version 4.0.0
+# 产物：dist/release/fusionagent-&lt;ver&gt;-{windows-amd64.zip, linux-amd64.tar.gz, linux-arm64.tar.gz}</pre>
+<pre data-lang="bash"># Linux / macOS
+VERSION=4.0.0 ./scripts/release.sh</pre>
+<p>选项：<code>-SkipWeb</code>（跳过前端构建，需已存在 <code>web/dist</code>）、<code>-SkipTests</code>（跳过单测）。</p>
+<blockquote>交叉编译不需要 C 工具链：SQLite 使用纯 Go 驱动 <code>modernc.org/sqlite</code>。</blockquote>
+<h3>0.1a 四个只在「打包 / 交付前」环节出现的坑（2026-11-22、2026-11-24 实修）</h3>
+<table>
+<thead><tr><th>现象</th><th>真因</th><th>修法</th></tr></thead>
+<tbody><tr><td><code>release.ps1</code> 语法报错，<code>Unexpected token '}'</code> 指向中文注释行</td><td>文件是无 BOM 的 UTF-8，Windows PowerShell 5.1 按系统代码页（GBK）读，多字节字符吞掉了引号</td><td>脚本存 <strong>UTF-8 with BOM</strong>（解析器据此识别编码）；<code>release.sh</code>/<code>start.sh</code> 反过来必须 <strong>LF + 无 BOM</strong></td></tr><tr><td>Linux 解压后 <code>./fusionagent</code> 报 <code>Permission denied</code>，<code>ls -l</code> 是 <code>-rw-rw-rw-</code></td><td>Windows 自带 <code>tar.exe</code> 是 bsdtar，不认 <code>--mode</code>，也不落盘 Unix 权限位；<code>Compress-Archive</code>/<code>zip</code> 同样记录不了</td><td>新增 <code>scripts/pack-tarball.mjs</code> 自己写 tar 头：目录 0755、<code>fusionagent</code>/<code>*.sh</code> 0755、其余 0644，归属 0:0</td></tr><tr><td><code>start.bat</code> 注释变乱码</td><td>cmd.exe 在 <code>chcp 65001</code> 生效前就按系统代码页解析文件</td><td>批处理文件保持<strong>纯 ASCII</strong>（中文说明放文档，不放 <code>.bat</code>）</td></tr><tr><td>交付前清单里的 <code>docfp.ps1 -Check docs/*.md</code> 报 <code>The given path's format is not supported</code>，并打出 <code>实际=FP-39d481</code></td><td><code>powershell -File</code> <strong>不展开通配符</strong>，字面量含 <code>*</code> 进 <code>Resolve-Path</code> 即非法 → 读到空文本，<code>FP-39d481</code> 是空串的指纹；脚本本身也存成了无 BOM，中文输出成乱码</td><td>脚本内自行 glob（<code>Get-ChildItem -File</code>），零命中就报错并 <code>exit 1</code>；文件存 UTF-8 <strong>with BOM</strong></td></tr></tbody>
+</table>
+<p>验收方式（不依赖真机）：</p>
+<pre data-lang="bash"># Windows 侧看权限位
+tar -tvzf dist/release/fusionagent-4.0.0-linux-amd64.tar.gz
+# 期望： -rwxr-xr-x fusionagent / start.sh ；-rw-r--r-- 其余
+# WSL/Linux 侧真跑
+tar -xzf fusionagent-4.0.0-linux-amd64.tar.gz -C /tmp/fa &amp;&amp; cd /tmp/fa &amp;&amp; ./start.sh</pre>
+<blockquote>打包一致性：<code>release.json</code> 的 <code>commit</code> 在无 git 仓库时写 <code>unknown</code>（本项目目录未初始化 git），<br />属预期，不阻塞交付；有 git 时自动取 <code>git rev-parse --short HEAD</code>。</blockquote>
+<h3>0.1b 包内配置样例的 <code>version</code> 必须等于 <code>CurrentVersion</code>（v4.0.0 实修）</h3>
+<p>打包脚本里内联了一份「脱敏配置样例」，它的 <code>version</code> 字段<strong>必须</strong>与 <code>internal/config.CurrentVersion</code>（当前 <strong>9</strong>）一致：</p>
+<table>
+<thead><tr><th>写小了会怎样</th><th>为什么难发现</th></tr></thead>
+<tbody><tr><td>程序<strong>照样能启动</strong>（<code>Normalize</code> 会把它抬到 9），所以冒烟测试全绿</td><td>只是每次启动都重跑 v8/v9 迁移：<code>keepAlive.enabled</code> 与 <code>inspector.enabled</code> 被<strong>强制打开</strong></td></tr><tr><td>用户关掉「会话保持」或「巡检」后，<strong>下次启动又被打开</strong></td><td>表现成「我设置了却总是变回去」，很容易被当成前端没保存</td></tr></tbody>
+</table>
+<p>本轮实测：<code>scripts/release.ps1</code> 与 <code>scripts/release.sh</code> 都还写着 <code>version = 6</code>（v3.6.x 时代的值）， <code>docs/部署.md</code> 的配置表也写 6。三处一起改成 <strong>9</strong>，并在脚本里留注释说明「不能凭记忆写」。 <code>doc-numbers.mjs</code> 已把「包内样例 version vs <code>CurrentVersion</code>」列入核对项，防止再次漂移。</p>
+<blockquote>验收时怎么一眼看出来：解包后执行<br /><code>node -e "console.log(require('./config.json').version)"</code> → 必须是 <strong>9</strong>。</blockquote>
+<h3>0.1d v4.1.1 三包实测（2026-11-28）</h3>
+<table>
+<thead><tr><th>检查项</th><th>结果</th></tr></thead>
+<tbody><tr><td><code>SHA256SUMS.txt</code> 逐条复算</td><td>三包<strong>全部 OK</strong></td></tr><tr><td>清单文件编码</td><td><code>SHA256SUMS.txt</code> 无 BOM（首字节 <code>51</code>）+ <strong>CRLF=0</strong>；<code>release.json</code> 无 BOM（首字节 <code>123</code>）</td></tr><tr><td>tar 权限位（解到 WSL ext4）</td><td><code>fusionagent</code> / <code>start.sh</code> = <code>-rwxr-xr-x</code>；其余 <code>-rw-r--r--</code>；归属 <code>0:0</code></td></tr><tr><td>ELF</td><td><code>x86-64, statically linked, stripped</code></td></tr><tr><td>Windows 解包真跑</td><td><code>/api/version</code> = <strong>4.1.1</strong>；<code>/</code> = 200；初始 <code>admin/Admin123</code> 打印正常</td></tr><tr><td>Linux（WSL ext4）真跑</td><td><code>/api/version</code> = <strong>4.1.1</strong>；<code>index=200</code>；<code>/api/ready</code> 三项全 ok</td></tr><tr><td>包内 <code>config.json</code></td><td><code>version=9</code>、<code>apiKey</code> 空、无 <code>sk-</code>、<code>providers</code> 仅 1 个占位</td></tr><tr><td>包内能力</td><td><code>scripts/verify-package.mjs</code> <strong>23/23</strong>（16 项原有 + 性能 4 + IA 3）</td></tr><tr><td>发布说明</td><td><code>dist/publish/2026-11-28-v4.1.1/RELEASE-NOTES.md</code>（152 行，数字从 <code>release.json</code> 读）</td></tr></tbody>
+</table>
+<blockquote>版本号不再由脚本硬编码：<code>release.ps1</code> 与 <code>release.sh</code> 都从 <code>internal/api/server.go</code> 读<br />（<code>release.sh</code> 本轮才改成读源码，之前硬编码 <code>4.0.0</code>，会让 <code>VERSION=</code> 未指定时打出旧版本包）。<br />同理 <code>verify-package.mjs</code> 的版本断言改成「格式合法」+ 可选 <code>FA_VERSION</code> 钉版本。</blockquote>
+<h3>0.1c v4.0.0 三包实测（2026-11-27）</h3>
+<table>
+<thead><tr><th>检查项</th><th>结果</th></tr></thead>
+<tbody><tr><td><code>SHA256SUMS.txt</code> 逐条比对</td><td>三包<strong>全部 OK</strong></td></tr><tr><td>tar 权限位（amd64 / arm64）</td><td><code>fusionagent</code>、<code>start.sh</code> = <code>-rwxr-xr-x</code>；<code>DEPLOY.md</code>/<code>README.md</code>/<code>config.json</code>/<code>web-dist/*</code> = <code>-rw-r--r--</code>；归属 <code>0:0</code></td></tr><tr><td>包内 <code>config.json</code></td><td><code>version=9</code>、无 BOM、中文正常、<code>apiKey</code> 为空、无 <code>sk-</code> 形态密钥、<code>providers</code> 仅 1 个占位</td></tr><tr><td>Windows 解包真跑</td><td><code>/api/version</code> = <strong>4.0.0</strong>；<code>/</code> = 200；初始 <code>admin/Admin123</code> 打印正常</td></tr><tr><td>Linux（WSL ext4）解包真跑</td><td><code>/api/version</code> = <strong>4.0.0</strong>；<code>/</code> = 200；<code>/api/ready</code> 三项（agents/db/gateway）全 ok</td></tr><tr><td>ELF 架构</td><td>amd64 = <code>7f454c46</code> / x86-64 / EXEC（静态）；arm64 = AArch64 / 已 strip（无 <code>.symtab</code>）</td></tr><tr><td>包内 v4.0.0 能力</td><td><code>scripts/verify-package.mjs</code> <strong>16/16</strong>：22 类工具含 <code>update_steps</code>/<code>step_read</code>/<code>run_workflow</code>、<code>steps</code> 结构、<code>~/.agents/skills</code> 来源、<code>/thinking</code> 与 <code>/steps</code> 可执行、前端产物含进度条</td></tr><tr><td>旧包留档</td><td><code>dist/archive/v3.6.1/</code>（含原始 <code>SHA256SUMS.txt</code> 与复算的 <code>SHA256SUMS.verify.txt</code>，两处一致）</td></tr></tbody>
+</table>
+<blockquote>一个必须记住的细节：<strong>在 WSL 里从 <code>/mnt/c</code> 直接解包会看到 <code>777</code></strong> —— DrvFs 不保存 Unix 权限位。<br />验收权限位必须解到 <code>~</code>（ext4）再看。<br /><br />另一个：新解压的包<strong>首次登录会强制改密</strong>，连 <code>/thinking</code> 这类写操作都会 403。<br />验收脚本要先走完「旧密码 → 新密码」再测斜杠命令（这是产品的必由路径，不是绕过安全策略）。</blockquote>
+<h3>0.2 目标机上运行</h3>
+<pre data-lang="bash"># Linux
+tar -xzf fusionagent-2.0.0-linux-amd64.tar.gz -C /opt/fusionagent
+cd /opt/fusionagent &amp;&amp; ./start.sh</pre>
+<pre data-lang="bat">REM Windows：解压后双击 start.bat</pre>
+<p>首次启动会：</p>
+<ol><li>创建 <code>data/fusionagent.db</code>（SQLite，WAL 模式）；</li><li>若没有任何账号，创建 <code>admin</code> + <strong>默认密码 <code>Admin123</code></strong>（打印到控制台，首次登录后强制改密）；</li><li>监听 <code>127.0.0.1:8890</code>，打印网关入口与 <code>/api/ready</code> 地址。</li></ol>
+<hr />
+<h2>1. 环境要求</h2>
+<ul><li>Go 1.27+（构建期）；Node.js 18+ / npm</li><li>运行系统：Windows 10 1809+ / Linux / macOS</li><li><strong>Windows 必须 10 1809+</strong>（ConPTY）；Linux/macOS 需 <code>/dev/ptmx</code></li><li>端口 8890 可用</li><li>跑 E2E 需 Playwright Chromium（<code>npx playwright install chromium</code>）</li></ul>
+<blockquote>运行期只需：<code>fusionagent.exe</code> + <code>web/dist</code> + <code>config/config.json</code>。</blockquote>
+<hr />
+<h2>2. 构建与启动</h2>
+<pre data-lang="bash"># 前端
+cd web &amp;&amp; npm install &amp;&amp; npm run build
+
+# 后端
+cd .. &amp;&amp; go build -o fusionagent.exe ./cmd/server
+
+# 启动（默认 127.0.0.1:8890）
+./fusionagent
+# 或显式指定
+./fusionagent -config config/config.json -web web/dist</pre>
+<p>浏览器打开 <strong>http://127.0.0.1:8890</strong>。</p>
+<h3>2.1 一键</h3>
+<pre data-lang="bash">build.bat    # 构建（Windows）
+build.sh     # 构建（Linux/macOS）
+start.bat    # 启动（Windows）</pre>
+<hr />
+<h2>3. 测试与验收</h2>
+<h3>3.1 一键测试</h3>
+<pre data-lang="bash">test.bat          # Windows：vet + 单测 + 前端单测 + 构建 + E2E + API
+./test.sh         # Linux/macOS
+SKIP_E2E=1 test.bat   # 跳过需要运行服务的 E2E
+SKIP_CLI_STUB=1 test.bat  # 跳过真实 CLI 穿透（默认执行）
+RUN_AGENT_E2E=1 test.bat  # 追加真实上游连通性验证</pre>
+<h3>3.2 分项</h3>
+<pre data-lang="bash">go vet ./... &amp;&amp; go test ./... -count=1     # 后端 271 个测试函数
+cd web &amp;&amp; npm test                         # 前端 55 项
+cd web &amp;&amp; npm run build
+cd web &amp;&amp; node e2e/run-e2e.mjs             # UI 56 项（需服务已启动）
+cd web &amp;&amp; node e2e/api-full.mjs            # API 47 项
+cd web &amp;&amp; node e2e/deep-interaction.mjs    # 交互 18 项
+cd web &amp;&amp; node e2e/component-audit.mjs     # 组件可用性审计 48 项
+cd web &amp;&amp; node e2e/terminal-buttons.mjs    # 终端状态按钮 8 项
+cd web &amp;&amp; node e2e/tree-suite.mjs          # 目录树专项 22 项
+cd web &amp;&amp; node e2e/tree-v36.mjs            # 完全树形 21 项（自建 4 层临时树）
+cd web &amp;&amp; node e2e/workspace-suite.mjs     # 工作区专项 23 项
+cd web &amp;&amp; node e2e/folder-picker-suite.mjs # 目录选择器 19 项</pre>
+<blockquote>[!TIP]<br /><code>component-audit.mjs</code> 是发现「点了没反应」这类问题的有效手段：它不预设业务正确行为，只要求每个可点元素点击后有可见反馈且不抛异常。界面改动后建议优先跑它。</blockquote>
+<h3>3.3 E2E 前置</h3>
+<pre data-lang="bash">cd web
+npm install -D playwright
+npx playwright install chromium
+# 另开一个终端启动服务</pre>
+<blockquote>E2E 会清理当前所有终端会话，请在非生产实例上运行。</blockquote>
+<hr />
+<h2>4. 目录规范</h2>
+<pre>融合Agent/
+├── fusionagent(.exe)
+├── web/
+│   ├── dist/            # 前端静态资源
+│   └── e2e/             # Playwright / Node 测试脚本
+├── config/config.json
+├── data/fusionagent.db  # SQLite：审计 / 会话 / 账号 / 版本记录（v2 新增）
+├── exports/             # 终端输出导出文件（v2 新增）
+├── scripts/             # release.ps1 / release.sh
+├── dist/release/        # 发布产物
+├── docs/
+└── _META/</pre>
+<blockquote><code>data/</code> 与 <code>exports/</code> 均可用配置改写位置；相对路径按进程工作目录解析。<br />备份时只需 <code>config/</code> + <code>data/</code> + <code>exports/</code> 三项。</blockquote>
+<hr />
+<h2>5. 配置说明</h2>
+<h3>5.1 顶层</h3>
+<table>
+<thead><tr><th>字段</th><th>说明</th><th>默认</th></tr></thead>
+<tbody><tr><td>gateway.mode</td><td>unified / per-agent</td><td>unified</td></tr><tr><td>gateway.default</td><td>默认提供方 ID</td><td>首个启用项</td></tr><tr><td>gateway.localUrl</td><td>注入给 Agent 的网关地址</td><td>http://127.0.0.1:8890</td></tr><tr><td>gateway.token</td><td>本地令牌，空则不校验</td><td>fusion-local</td></tr><tr><td>gateway.injectEnv</td><td>是否注入网关环境变量</td><td>true</td></tr><tr><td>agents[]</td><td>Agent 列表（含内置 fusion）</td><td>13 款</td></tr><tr><td>tree[]</td><td>目录绑定</td><td>[]</td></tr><tr><td>shell</td><td>默认 shell</td><td>空（cmd.exe / /bin/bash）</td></tr><tr><td>listen</td><td>监听地址</td><td>127.0.0.1:8890</td></tr><tr><td>exportsDir</td><td>终端输出导出目录</td><td>exports</td></tr><tr><td>dataDir</td><td>数据目录（SQLite 所在）</td><td>data</td></tr><tr><td>defaultAgentId</td><td>新建终端默认 Agent</td><td>fusion</td></tr><tr><td>repairAgentId</td><td>代修工具：Agent 损坏时由它推动修复（与 defaultAgentId 独立）</td><td>fusion</td></tr><tr><td>auth.*</td><td>登录与动态码（见 5.5）</td><td>见下</td></tr><tr><td>version</td><td>配置结构版本</td><td>9</td></tr></tbody>
+</table>
+<h3>5.5 登录与动态码（v2 新增）</h3>
+<table>
+<thead><tr><th>字段</th><th>说明</th><th>默认</th></tr></thead>
+<tbody><tr><td>auth.enabled</td><td>是否启用登录校验</td><td><strong>true</strong>（v2.2 起）</td></tr><tr><td>auth.localBypass</td><td>来自回环地址的请求免登录</td><td><strong>false</strong>（v2.2 起，本机也要登录）</td></tr><tr><td>auth.sessionHours</td><td>登录会话有效期（小时）</td><td>72</td></tr><tr><td>auth.totpRequired</td><td>是否强制绑定动态码才能登录</td><td>false（动态码本身可选）</td></tr><tr><td>auth.issuer</td><td>验证器里显示的名称</td><td>融合Agent</td></tr><tr><td>auth.loginPromptMigrated</td><td>「默认改登录」一致性迁移是否已执行</td><td>自动置 true</td></tr></tbody>
+</table>
+<blockquote>[!IMPORTANT]<br /><strong>默认账号 <code>admin</code> / 默认密码 <code>Admin123</code></strong>，首次登录后会强制修改密码。<br />从 v2.1 及更早升级时，若 <code>auth</code> 仍是旧默认值（<code>enabled=false</code> + <code>localBypass=true</code>），<br />会自动一次性迁移为「要求登录 + 本机也登录」；用户刻意改过的配置不会被覆盖（靠 <code>loginPromptMigrated</code> 标记）。</blockquote>
+<h3>5.5.0 忘记密码 / 彻底进不去怎么办</h3>
+<table>
+<thead><tr><th>情况</th><th>做法</th></tr></thead>
+<tbody><tr><td>记得密码</td><td>直接登录</td></tr><tr><td>有恢复码</td><td>登录页 →「忘记密码」→ 用户名 + 恢复码 + 新密码</td></tr><tr><td>有另一个管理员账号</td><td>用它登录 → 安全设置 → 账号管理 → 重置密码</td></tr><tr><td><strong>什么都没有</strong></td><td>命令行执行 <code>fusionagent reset-password</code>（默认重置 admin 为 <code>Admin123</code> 并解绑动态码）</td></tr></tbody>
+</table>
+<pre data-lang="bash">fusionagent reset-password                                   # admin → Admin123，解绑动态码
+fusionagent reset-password -user alice -password 'Xxx12345'  # 指定账号
+fusionagent reset-password -data /opt/fusionagent/data       # 指定数据目录
+fusionagent reset-password -reset-totp=false                 # 保留动态码绑定</pre>
+<blockquote>该命令直接操作 SQLite，可在服务运行中执行；会同时让该账号所有登录态失效。</blockquote>
+<h3>5.5.1 在界面里完成认证配置（v2.1，推荐）</h3>
+<p>顶栏 →「<strong>安全设置</strong>」，五个页签：</p>
+<table>
+<thead><tr><th>页签</th><th>能做什么</th><th>注意</th></tr></thead>
+<tbody><tr><td><strong>登录与验证</strong></td><td>开关「启用登录」「本机回环免登录」「强制绑定动态码」；会话时长；验证器显示名</td><td>开「强制动态码」前<strong>必须先绑定</strong>，否则会锁死自己</td></tr><tr><td><strong>动态码</strong></td><td>三步绑定：扫二维码 → 输 6 位码 → 保存 10 个恢复码；已绑定时可重新生成恢复码 / 解绑</td><td>恢复码只显示一次，务必下载保存</td></tr><tr><td><strong>修改密码</strong></td><td>原密码 + 新密码；四段强度提示；随机生成器</td><td>新密码 ≥8 位，不能与原密码相同</td></tr><tr><td><strong>登录设备</strong></td><td>查看所有会话（时间 / 到期 / IP / 设备）；单个下线或「下线其它所有设备」</td><td>只显示哈希前缀，绝不下发可用令牌</td></tr><tr><td><strong>账号管理</strong></td><td>列表 / 新建 / 重置密码 / 停用 / 删除</td><td>不能停用或删除自己，也不能删掉最后一个可用账号</td></tr></tbody>
+</table>
+<h3>5.5.2 忘记密码怎么办</h3>
+<ol><li><strong>有恢复码</strong>：登录页 →「忘记密码？」，填「用户名 + 恢复码 + 新密码」。重置成功后会下发<strong>新一批 10 个恢复码</strong>，旧的全部作废。</li><li><strong>没有恢复码</strong>：</li></ol>
+<ul><li>本机可访问 <code>data/fusionagent.db</code>：用「安全设置 → 账号管理 → 重置密码」生成新密码（需已登录）；</li><li>完全无法登录：停服务，设置 <code>auth.enabled=false</code> 重启，进面板重置后再开回来。</li></ul>
+<ol><li>管理员重置密码会让该账号<strong>所有会话立即失效</strong>，并标记「下次登录必须改密」。</li></ol>
+<blockquote>[!WARNING]<br />自动化测试若切换了认证开关，务必在测试结束时恢复默认的 <code>enabled=true / localBypass=false</code>，否则会把环境置于<strong>不开登录</strong>的不一致状态（<code>security-ui.mjs</code> 已内置兜底恢复，并在恢复后<strong>回读 <code>/api/auth/me</code> 校验</strong>）。<br />反之，若测试把密码改成别的值，也必须改回 <code>Admin123</code>（<code>security-suite.mjs</code> 会自动恢复；<code>fusionagent reset-password</code> 可急救）。</blockquote>
+<blockquote>[!CAUTION]<br /><strong>历史坑（v2.2.1 已修）</strong>：<code>security-ui.mjs</code> 的兜底曾写的是「恢复免登录」（<code>enabled=false / localBypass=true</code>）——那是 v2.1 的旧默认值。默认值翻转后，它变成「每跑一次测试就把『打开页面必须登录』破坏一次」，全量 E2E 跑完 <code>config.json</code> 会真的变回免登录。<br />规则：<strong>测试的恢复目标必须是产品当前默认值</strong>（D-083），且必须回读校验（D-084）。</blockquote>
+<h3>5.5.3 账号策略</h3>
+<ul><li>用户名 3-32 位，仅字母/数字/<code>_</code>/<code>.</code>/<code>-</code>；重名返回 409。</li><li>密码 ≥8 位，bcrypt 存储，任何接口都不回传。</li><li>新账号默认 <code>must_change_password=1</code>：未改密前除登录/改密/登出外的<strong>写操作一律 403</strong>。</li><li>停用账号无法登录；重置密码或停用都会踢掉该账号的所有会话。</li></ul>
+<h3>5.6 数据库表</h3>
+<table>
+<thead><tr><th>表</th><th>用途</th></tr></thead>
+<tbody><tr><td><code>audit_log</code></td><td>全量操作审计（动作/目标/明细/来源 IP/结果/耗时）</td></tr><tr><td><code>terminal_sessions</code></td><td>终端会话历史（Agent/模型/目录/起止时间/退出码/输出量）</td></tr><tr><td><code>agent_versions</code></td><td>Agent 版本探测与升级记录</td></tr><tr><td><code>users</code> / <code>auth_sessions</code> / <code>recovery_codes</code></td><td>账号、登录态、恢复码</td></tr><tr><td><code>session_turns</code></td><td>会话轮次（问题 + 反馈结果），支撑「会话历史」与「掉线续接」</td></tr><tr><td><code>settings</code></td><td>键值（含 TOTP 待绑定临时密钥）</td></tr><tr><td><code>schema_migrations</code></td><td>迁移版本（顺序迁移，只追加不修改；当前 v2）</td></tr></tbody>
+</table>
+<blockquote>v2.1 迁移 <code>002_auth_hardening</code> 给 <code>users</code> 增加 <code>must_change_password</code> / <code>display_name</code> / <code>last_login_ip</code> 三列，重复执行会自动跳过（<code>isDuplicateColumnErr</code>）。<br />v2.2.7 迁移 <code>003_session_turns</code> 新增 <code>session_turns</code> 表（会话轮次），schema 升至 v3。</blockquote>
+<h3>5.6.1 审计日志的按日归档（v2.2.7）</h3>
+<p>审计日志不再无限堆在库里，而是<strong>热冷分离</strong>：</p>
+<table>
+<thead><tr><th>数据</th><th>位置</th><th>说明</th></tr></thead>
+<tbody><tr><td><strong>当天</strong></td><td>SQLite <code>audit_log</code></td><td>走索引，分页/筛选/聚合快</td></tr><tr><td><strong>历史</strong></td><td><code>logs/audit-YYYY-MM-DD.jsonl</code></td><td>跨日整日<strong>移动</strong>过去，保留 <strong>15 天</strong> 后自动删除</td></tr></tbody>
+</table>
+<ul><li><strong>默认查询只返回当天</strong>（不带参数时自动收敛到今天），避免全表扫描。</li><li>查询历史：界面上选「昨天 / 最近 7 天 / 最近 15 天 / 自定义」；跨范围时自动合并「库 + 归档」。</li><li><strong>归档时机</strong>：服务启动时补跑一次（可能跨夜停机）+ 每天 00:05 自动执行 + 手动 <code>POST /api/audit/rotate</code>。</li><li><strong>崩溃安全</strong>：先写盘 <code>Flush</code> 成功才从库里 <code>DELETE</code>；写失败则数据原样留在库内，下次重试。</li><li>归档目录默认是 <code>data/</code> 的<strong>兄弟目录</strong> <code>logs/</code>，可用 <code>dataDir</code> 改变其位置。</li></ul>
+<pre data-lang="bash"># 手动立即归档（运维整理）
+curl -X POST http://127.0.0.1:8890/api/audit/rotate -H "Cookie: fa_session=..."
+
+# 查看有哪些可查日期（库内 + 归档）
+curl http://127.0.0.1:8890/api/audit/days -H "Cookie: fa_session=..."</pre>
+<h3>5.7.1 会话轮次与掉线续接（v2.2.7）</h3>
+<ul><li>每个终端会话会记录<strong>轮次</strong>：用户在终端里回车提交的那一行 = <code>question</code>，之后累积的输出 = <code>answer</code>（已清理 ANSI 控制符）。</li><li>界面上「审计 / 会话」→「会话历史」，点行首 <code>▸</code> 展开即可看到每一轮的「问 / 答」。</li><li><strong>掉线不丢</strong>：浏览器关闭或网络中断时，服务端 PTY <strong>继续运行</strong>；重连后点「继续」即可重新附加。</li><li>若会话已结束，点「续接」会给出该 Agent 自己的续接命令（如 <code>claude --continue</code>、<code>codex resume</code>、<code>kimi -r &lt;id&gt;</code>）以及最后一轮内容。</li><li><strong>多端口</strong>：会话按 ID 存于服务端，任意端口/窗口都能附加同一会话。</li><li>掉线期间完成的轮次会标记「掉线完成」，便于区分是你在场看到的还是它自己跑完的。</li><li>服务重启时，遗留的「进行中」轮次会被标记为「中断」，不会永远停在加载态。</li></ul>
+<h3>5.7 运维检查</h3>
+<table>
+<thead><tr><th>检查</th><th>命令 / 入口</th></tr></thead>
+<tbody><tr><td>就绪状态</td><td><code>GET /api/ready</code>（DB / Agent / 网关三项）</td></tr><tr><td>版本与运行时长</td><td><code>GET /api/version</code></td></tr><tr><td>数据库体量</td><td><code>GET /api/db/stats</code></td></tr><tr><td>审计保留期清理</td><td><code>POST /api/audit/purge {"days":30}</code> 或「审计 / 会话」页按钮</td></tr><tr><td>面板内</td><td>顶栏「审计 / 会话 → 系统状态」四张卡片</td></tr></tbody>
+</table>
+<hr />
+<h3>5.2 提供方</h3>
+<table>
+<thead><tr><th>字段</th><th>说明</th></tr></thead>
+<tbody><tr><td>protocol</td><td><code>openai</code> / <code>anthropic</code> / <code>both</code></td></tr><tr><td>authStyle</td><td><code>auto</code> / <code>bearer</code> / <code>x-api-key</code> / <code>both</code></td></tr><tr><td>models</td><td>仅一个时自动映射任意请求模型名</td></tr></tbody>
+</table>
+<h3>5.3 注入给 Agent 的环境变量</h3>
+<p>开启 <code>gateway.injectEnv</code> 后，面板启动的 Agent 会<strong>强制覆盖</strong>以下变量（含系统里已有的同名值）：</p>
+<pre>OPENAI_BASE_URL / OPENAI_API_BASE / OPENAI_API_KEY
+ANTHROPIC_BASE_URL / ANTHROPIC_AUTH_TOKEN / ANTHROPIC_API_KEY
+ANTHROPIC_MODEL / ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL
+GOOGLE_GEMINI_BASE_URL / GOOGLE_GENAI_BASE_URL
+GEMINI_API_KEY / GEMINI_MODEL
+GOOGLE_API_KEY=（显式清空）
+FUSION_GATEWAY / FUSION_AGENT_ID / FUSION_AGENT_MODEL</pre>
+<blockquote>[!IMPORTANT]<br /><strong>为什么要强制覆盖</strong>：很多机器上已经配置了别家网关（例如 Cherry Studio 的 <code>GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:23333</code>）。若不覆盖，从面板启动的 Gemini 会直连那个服务，报出 <code>Invalid model format: "xxx". Expected "providerId:apiModelId"</code> 之类错误，而面板网关统计里没有任何记录——看起来像面板的 bug，实际是变量没被接管。<br /><br />只在需要让某个 Agent 使用外部配置时，才关闭「向 Agent 子进程注入网关环境变量」。</blockquote>
+<h3>5.4 示例：单模型自建上游</h3>
+<pre data-lang="json">{
+  "id": "qhbig",
+  "name": "内网 DeepSeek V4 Flash",
+  "baseUrl": "https://&lt;host&gt;/&lt;path&gt;/v1",
+  "apiKey": "sk-...",
+  "models": ["deepseek-v4-flash"],
+  "enabled": true,
+  "priority": 0,
+  "protocol": "both",
+  "authStyle": "bearer"
+}</pre>
+<blockquote>其他无 Key 的提供方请设 <code>enabled: false</code>，否则可能按模型名抢走路由。</blockquote>
+<hr />
+<h3>5.8 内置 Agent 配置（v2.5）</h3>
+<p>内置 Fusion Agent 的设置按<strong>层</strong>合并，后者覆盖前者的显式字段：</p>
+<pre>内置默认
+  → ~/.fusion/settings.json           用户级（fusionagent config init 生成模板）
+  → &lt;工作目录&gt;/.fusion/settings.json   项目级
+  → --settings &lt;JSON|文件&gt;             仅本次会话，不落盘
+  → 命令行参数                         优先级最高</pre>
+<blockquote>在面板里点开的终端会额外注入 <code>FUSION_PANEL</code> / <code>FUSION_TOKEN</code>。若本地没有配置 <code>providers</code>，<br />CLI 会自动从 <code>GET /api/agent/bootstrap</code>（回环地址 + 网关令牌鉴权，只回传路由字段）拉取面板的提供方，<br />因此「在面板里配好网关 → 终端里直接能用」；手工配置 <code>providers</code> 时以本地为准。</blockquote>
+<p><code>~/.fusion/settings.json</code> 的字段（全部可选）：</p>
+<table>
+<thead><tr><th>字段</th><th>说明</th></tr></thead>
+<tbody><tr><td><code>model</code></td><td>默认模型，<code>provider/model</code> 或裸模型名</td></tr><tr><td><code>providers[]</code></td><td><code>id</code> / <code>name</code> / <code>protocol</code>(openai·anthropic·gemini) / <code>baseUrl</code> / <code>apiKey</code> / <code>models[]</code> / <code>authStyle</code> / <code>modelMap</code> / <code>headers</code> / <code>maxTokens</code> / <code>thinking</code></td></tr><tr><td><code>mode</code></td><td><code>default</code> / <code>accept-edits</code> / <code>auto</code> / <code>plan</code> / <code>yolo</code></td></tr><tr><td><code>allow[]</code> <code>deny[]</code> <code>ask[]</code></td><td>规则，如 <code>run_command:npm test</code>、<code>write_file:src/*</code>；<code>deny</code> 最高优先</td></tr><tr><td><code>sandbox</code></td><td>true 时禁止读 <code>~/.config</code>、<code>XDG_CONFIG_HOME</code>、<code>AppData\Roaming</code>、<code>.git-credentials</code></td></tr><tr><td><code>extraDirs[]</code></td><td>工作目录之外允许访问的目录</td></tr><tr><td><code>effort</code> / <code>thinkingBudget</code></td><td>推理强度（low/medium/high/xhigh/max → 1024/4096/8192/16384/32768）</td></tr><tr><td><code>maxTurns</code> / <code>maxTokens</code> / <code>temperature</code></td><td>单轮工具轮次与生成参数</td></tr><tr><td><code>autoCompact</code> / <code>compactThreshold</code> / <code>sessionLimit</code></td><td>上下文压缩</td></tr><tr><td><code>hooks{}</code></td><td><code>PreToolUse</code> / <code>PostToolUse</code> / <code>SessionStart</code> / <code>SessionEnd</code>：<code>{matcher, command, timeout}</code>；非 0 退出码即拒绝调用</td></tr><tr><td><code>mcpServers{}</code></td><td><code>{command, args[], env{}, disabled}</code>（stdio）</td></tr><tr><td><code>statusLine</code></td><td><code>{command}</code>：脚本 stdout 显示在 REPL 状态行</td></tr><tr><td><code>searchUrl</code></td><td><code>web_search</code> 用的搜索接口（含 <code>{query}</code> 占位）；留空时该工具明确返回「未配置」</td></tr></tbody>
+</table>
+<p>会话与导出位置：</p>
+<table>
+<thead><tr><th>内容</th><th>位置</th></tr></thead>
+<tbody><tr><td>会话库</td><td><code>~/.fusion/sessions/&lt;id&gt;.json</code>（可用 <code>FUSION_HOME</code> 重定向）</td></tr><tr><td>REPL 导出</td><td><code>&lt;工作目录&gt;/.fusion/exports/&lt;id&gt;.md</code></td></tr><tr><td>面板终端导出</td><td><code>exports/</code>（<code>config/config.json</code> 的 <code>exportsDir</code>）</td></tr></tbody>
+</table>
+<p>常用命令：</p>
+<pre data-lang="bash">fusionagent config init        # 生成 ~/.fusion/settings.json 模板（不覆盖已有文件）
+fusionagent config             # 打印当前生效设置（含来源层级）
+fusionagent models             # 列出 provider/model（面板在跑时自动拉取）
+fusionagent agents             # 列出面板里配置的 Agent（--json 可机读）
+fusionagent sessions           # 历史会话；sessions delete &lt;id&gt; 删除
+fusionagent skills             # 已发现的 skills（含已启用插件提供的）
+fusionagent mcp list           # MCP 服务清单
+fusionagent changelog          # 变更记录</pre>
+<h3>5.x MCP 与插件管理</h3>
+<p>MCP 服务写在 <code>~/.fusion/settings.json</code> 的 <code>mcpServers</code>，用子命令维护（覆盖前自动留 <code>.bak</code>， 且只改动 <code>mcpServers</code> 这一个键，不会把你手写的其它设置重写掉）：</p>
+<pre data-lang="bash"># stdio：flag 必须写在 &lt;name&gt; 之前；-- 之后一律当位置参数
+fusionagent mcp add fs npx -y @modelcontextprotocol/server-filesystem /work
+fusionagent mcp add --env GITHUB_TOKEN=xxx gh -- docker run -i ghcr.io/github/mcp
+
+# http：给 URL 会自动识别类型，也可显式 -t http
+fusionagent mcp add --header "Authorization: Bearer TOKEN" api https://example.com/mcp
+
+fusionagent mcp list                 # 名称/类型/状态/目标
+fusionagent mcp disable api          # 停用（保留配置）
+fusionagent mcp enable api
+fusionagent mcp remove fs</pre>
+<p>插件是本地的目录包（<strong>不接远程市场、无需任何账号</strong>）：</p>
+<pre>&lt;插件目录&gt;/
+  plugin.json                     # { "name": "...", "version": "...", "description": "..." }
+  skills/&lt;名字&gt;/SKILL.md          # 技能，安装后自动出现在 skills 列表里</pre>
+<pre data-lang="bash">fusionagent plugin validate ./my-plugin --strict   # 先校验再装
+fusionagent plugin install  ./my-plugin
+fusionagent plugin list                            # 状态：已启用 / 已禁用 / 目录缺失
+fusionagent plugin disable  my-plugin             # 禁用后其技能立即不可见
+fusionagent plugin import claude                  # 从 ~/.claude/skills 导入（也支持 gemini / all）
+fusionagent plugin uninstall my-plugin</pre>
+<p>安装位置：<code>~/.fusion/plugins/&lt;name&gt;/</code>，启用状态记在 <code>~/.fusion/plugins.json</code>。 同名插件的技能以「项目级 &gt; 用户级 &gt; 额外目录 &gt; 插件」的顺序取先到者。</p>
+<blockquote>[!NOTE]<br /><code>plugin.json</code> / <code>settings.json</code> 允许带 UTF-8 BOM（Windows 记事本、PowerShell 5.1 的<br /><code>Set-Content -Encoding utf8</code> 都会写入 BOM）。早期版本会报<br /><code>invalid character '\ufeff'</code>，现已容错。</blockquote>
+<p>新增 skill：在工作目录下建 <code>.fusion/skills/&lt;名字&gt;/SKILL.md</code>（可带 YAML front matter 的 <code>name</code> / <code>description</code>； 没有 <code>name</code> 时用目录名，避免所有技能同名）。</p>
+<h2>5.9 命令行对齐 agy 1.5.10（v2.6）</h2>
+<h3>5.9.1 顶层 flag（新增）</h3>
+<pre data-lang="bash">fusionagent agent --agent fusion            # 指定会话 Agent（内置只有 fusion）
+fusionagent agent -i "先看一下 go.mod"       # 首轮提问后继续留在 REPL
+fusionagent agent -p "/help 是提示词"        # 默认会把 /help 当命令
+fusionagent agent --disable-slash-commands -p "/help 是提示词"   # 原样下发
+fusionagent agent --log-file logs/run.ndjson -p "总结这个仓库"
+fusionagent agent --project 重构任务 -p "..."   # 会话打标签
+fusionagent agent --new-project               # 强制新建会话（忽略 -c）</pre>
+<table>
+<thead><tr><th>flag</th><th>行为</th></tr></thead>
+<tbody><tr><td><code>--agent &lt;id&gt;</code></td><td>只接受 <code>fusion</code>；未知值 exit 2 并提示用 <code>fusionagent agents</code></td></tr><tr><td><code>-i, --prompt-interactive</code></td><td>先答一轮，再进 REPL；与 <code>-p</code> 的区别就是「不退出」</td></tr><tr><td><code>--disable-slash-commands</code></td><td>一次性模式下斜杠与 <code>@文件</code> 不展开，原样交给模型</td></tr><tr><td><code>--log-file &lt;path&gt;</code></td><td>事件以 NDJSON 追加（<code>{at,type,text,tool,usage,error}</code>），与终端显示格式无关</td></tr><tr><td><code>--project &lt;name&gt;</code></td><td>写入会话 <code>tags</code>，本地无云项目概念</td></tr><tr><td><code>--new-project</code></td><td>与 <code>-c</code> 同时给时，以新建为准</td></tr></tbody>
+</table>
+<blockquote>[!WARNING]<br /><strong><code>-c</code> 后面不要紧跟会话 ID</strong>。Go 的 <code>flag</code> 遇到第一个非 flag 参数就停止解析，<br /><code>agent -c s-xxx -p "问题"</code> 会把 <code>s-xxx -p 问题</code> 整段当作提问内容。<br />v2.6 已自动纠正并给出提示，但正确写法仍建议用 <code>--conversation</code>。</blockquote>
+<pre data-lang="bash">fusionagent agent --conversation s-xxx -p "问题"   # 推荐
+fusionagent agent -c s-xxx -p "问题"               # 也能用（会自动纠正）
+fusionagent agent -c                               # 续接最近会话</pre>
+<h3>5.9.2 子命令（新增）</h3>
+<pre data-lang="bash">fusionagent agents                    # 列出面板配置的 Agent（--json 可机读）
+fusionagent changelog                 # 变更记录</pre>
+<h3>5.9.3 REPL 新增命令（17 个）</h3>
+<table>
+<thead><tr><th>命令</th><th>说明</th></tr></thead>
+<tbody><tr><td><code>/new [标题]</code></td><td>新建会话，不保留当前上下文</td></tr><tr><td><code>/resume &lt;id或前缀&gt;</code></td><td>按 ID 或<strong>唯一前缀</strong>续接；前缀歧义时列出候选</td></tr><tr><td><code>/fork [标题]</code></td><td>从当前会话分叉，两路独立继续（记录 <code>ParentID</code>）</td></tr><tr><td><code>/name</code> <code>/title</code> <code>[新名字]</code></td><td>查看/修改会话名</td></tr><tr><td><code>/usage</code></td><td>轮次、输入/输出/合计 token、压缩次数、历史累计</td></tr><tr><td><code>/context</code></td><td>消息分布、字符数、阈值、涉及文件、额外目录</td></tr><tr><td><code>/diff [路径]</code></td><td><code>git diff --stat</code> + 完整 diff + 未跟踪文件；非 git 目录明确说明</td></tr><tr><td><code>/copy</code></td><td>取最后一条回答并尝试写剪贴板（无桌面环境降级为打印）</td></tr><tr><td>`/permissions allow\</td><td>deny\</td><td>rm\</td><td>mode &lt;值&gt;`</td><td>查看/编辑权限规则、切模式</td></tr><tr><td><code>/hooks</code></td><td>列出已配置 hooks 及匹配器</td></tr><tr><td><code>/settings [键 值]</code></td><td>查看可调项；支持 <code>autoCompact</code> <code>compactThreshold</code> <code>temperature</code> <code>maxTokens</code></td></tr><tr><td><code>/search</code> <code>/codesearch</code> <code>/cs</code></td><td>默认正则；<code>-F</code> 字面量；<code>f:&lt;glob&gt;</code> 限定路径</td></tr><tr><td><code>/open &lt;文件&gt;</code></td><td>用 <code>$VISUAL</code> / <code>$EDITOR</code> 打开（支持带空格路径与带参数命令）</td></tr><tr><td>`/plugin list\</td><td>install\</td><td>uninstall\</td><td>enable\</td><td>disable\</td><td>validate`</td><td>REPL 内管理插件，装完技能<strong>即时刷新</strong></td></tr><tr><td><code>/agents</code></td><td>当前 Agent、模型、模式、子代理状态</td></tr><tr><td><code>/home</code></td><td>显示 <code>~/.fusion</code></td></tr><tr><td><code>/changelog</code></td><td>变更记录</td></tr></tbody>
+</table>
+<h3>5.9.4 与 agy 的有意差异</h3>
+<table>
+<thead><tr><th>项</th><th>agy</th><th>Fusion</th><th>原因</th></tr></thead>
+<tbody><tr><td><code>agent</code> 子命令</td><td>列出 Agent</td><td><strong>进入 REPL</strong></td><td>面板用 <code>fusionagent agent --model x</code> 启动内置 Agent；改了会导致点开只剩列表。列 Agent 请用 <code>agents</code></td></tr><tr><td>裸调用</td><td>进入 REPL</td><td>启动面板</td><td>Fusion 是「面板 + 内置 CLI」</td></tr><tr><td><code>/login</code> <code>/quota</code> <code>/voice</code> <code>/swarm</code> <code>/artifact</code>、<code>acp</code>、<code>mic-serve</code>、<code>remote-control</code></td><td>有</td><td><strong>不实现</strong></td><td>依赖 Google 账号/云服务；v2.5 已明确移除该类依赖</td></tr><tr><td><code>/copy</code> 在无桌面环境</td><td>可能静默失败</td><td>降级为打印文本</td><td>保证任何环境都可用</td></tr></tbody>
+</table>
+<hr />
+<h3>5.10 会话保持注入（v2.7）</h3>
+<p>#### 5.10.1 它做了什么</p>
+<p>打开任意终端（非「纯 shell」）时，面板在该终端的工作目录里：</p>
+<table>
+<thead><tr><th>产出</th><th>路径</th><th>说明</th></tr></thead>
+<tbody><tr><td>协议全文</td><td><code>&lt;目录&gt;/.fusion/keepalive/PROMPT.md</code></td><td>每次开终端覆盖刷新，约 1.3KB</td></tr><tr><td>唯一状态源</td><td><code>&lt;目录&gt;/.fusion/keepalive/STATE.md</code></td><td><strong>已存在且非空时绝不覆盖</strong>；模板为 8 段（目标/已完成/进行中/下一步/关键文件/未决/版本/指纹）</td></tr><tr><td>托管区块</td><td><code>AGENTS.md</code> / <code>CLAUDE.md</code> / <code>GEMINI.md</code></td><td>只插入 <code>FUSION-KEEPALIVE:START … END</code> 之间，用户正文不动</td></tr></tbody>
+</table>
+<p>目标文件按 Agent 自动选择：<code>claude-code</code>/<code>hermes</code> → <code>CLAUDE.md</code>；<code>gemini-cli</code>/<code>antigravity-key</code> → <code>GEMINI.md</code>； 其它（含内置 <code>fusion</code>）→ <code>AGENTS.md</code>。</p>
+<p>#### 5.10.2 注入的环境变量</p>
+<table>
+<thead><tr><th>变量</th><th>值</th></tr></thead>
+<tbody><tr><td><code>FUSION_KEEPALIVE</code></td><td><code>1</code>（关闭时不注入）</td></tr><tr><td><code>FUSION_KEEPALIVE_PROMPT</code></td><td>协议全文的单行版（<code>\n</code> 转义），供不便读文件的客户端</td></tr><tr><td><code>FUSION_KEEPALIVE_FILE</code></td><td><code>PROMPT.md</code> 绝对路径</td></tr><tr><td><code>FUSION_KEEPALIVE_STATE</code></td><td><code>STATE.md</code> 绝对路径</td></tr><tr><td><code>FUSION_KEEPALIVE_VERSION</code></td><td>协议版本（当前 <code>1.0.0</code>）</td></tr><tr><td><code>FUSION_KEEPALIVE_PANEL</code></td><td>面板版本（当前 <code>2.7.0</code>），用于排查「提示词还是旧的」</td></tr><tr><td><code>FUSION_KEEPALIVE_RESUMED</code></td><td><code>1</code> = 已存在进度，可直接续接</td></tr><tr><td><code>FUSION_KEEPALIVE_MODEL</code> / <code>FUSION_SESSION_ID</code></td><td>本次使用的模型与终端会话 ID</td></tr></tbody>
+</table>
+<p>内置 Fusion Agent 在 <code>FUSION_KEEPALIVE=1</code> 时把协议全文与状态文件路径追加进系统提示； 直接运行 <code>fusionagent agent</code>（未注入）时会按设置补一次注入，保证两个入口一致。</p>
+<p>#### 5.10.3 配置与迁移</p>
+<pre data-lang="json">{
+  "keepAlive": {
+    "enabled": true,
+    "files": []
+  }
+}</pre>
+<ul><li><code>enabled</code> 默认 <code>true</code>；<code>files</code> 为空表示按 Agent 自动选择，填了就只写这些文件（相对工作目录）。</li><li>配置结构版本升到 <strong>v8</strong>：旧配置（<code>version &lt; 8</code>）升级时一次性把 <code>enabled</code> 置为 <code>true</code>。</li></ul>
+<p>  之后用户主动关闭不会被反复打开。</p>
+<ul><li>只改网关的保存请求不会影响该段（缺省继承，见 <code>TestConfigFullKeepsKeepAliveWhenAbsent</code>）。</li></ul>
+<p>#### 5.10.4 关闭后的语义</p>
+<table>
+<thead><tr><th>关闭时的行为</th><th>结果</th></tr></thead>
+<tbody><tr><td>不再写协议/环境变量</td><td>新终端不带提示词</td></tr><tr><td>移除指令文件里的托管区块</td><td>用户正文保留；<strong>只有区块的文件会被整个删除</strong>，不留空文件</td></tr><tr><td><code>STATE.md</code></td><td><strong>不删除</strong>（进度是用户资产，重开开关后可直接续接）</td></tr></tbody>
+</table>
+<p>#### 5.10.5 排错</p>
+<table>
+<thead><tr><th>现象</th><th>排查</th></tr></thead>
+<tbody><tr><td>终端横幅没有「会话保持」</td><td>是否为「纯 shell」？<code>keepAlive.enabled</code> 是否被关？指令文件是否只读（会在响应里跳过该文件但不阻断开终端）</td></tr><tr><td>提示词版本还是旧的</td><td>看 <code>FUSION_KEEPALIVE_PANEL</code>；升级后需重开终端才会重刷 <code>PROMPT.md</code></td></tr><tr><td>想确认到底注入了什么</td><td><code>GET /api/keepalive?dir=&lt;目录&gt;&amp;agentId=&lt;id&gt;</code>；或面板「模型网关 → 概览 → 查看协议与目标文件」</td></tr><tr><td>想立刻生效</td><td>面板上点「立即注入到当前目录」，等价于 <code>POST /api/keepalive {dir, agentId}</code>，或直接重开终端</td></tr></tbody>
+</table>
+<hr />
+<h3>5.11 提示词规则（v2.7.1）</h3>
+<p>顶栏「📋 提示词规则」→ 编辑 → 「保存并注入」。配置在 <code>config.promptRules</code>：</p>
+<pre data-lang="json">{
+  "promptRules": {
+    "enabled": true,
+    "text": "- 回答用中文，先给结论\n- 不要引入新依赖除非我同意",
+    "scope": "all"
+  }
+}</pre>
+<table>
+<thead><tr><th>scope</th><th>效果</th></tr></thead>
+<tbody><tr><td><code>all</code>（默认）</td><td>内置 Agent 系统提示追加 <code>&lt;USER_RULES&gt;</code>；同时写 <code>.fusion/keepalive/RULES.md</code> 并向该 Agent 的约定文件追加 <code>FUSION-RULES:START…END</code> 区块；注入 <code>FUSION_RULES=1</code> + <code>FUSION_RULES_FILE</code></td></tr><tr><td><code>builtin</code></td><td>只进内置 Agent 系统提示，<strong>不动</strong>外部 CLI 的约定文件</td></tr></tbody>
+</table>
+<p>与会话保持的关系（重要）：</p>
+<ul><li>两套标记独立：<code>FUSION-KEEPALIVE:*</code> 与 <code>FUSION-RULES:*</code>。关掉任一个都<strong>不会</strong>影响另一个。</li><li>规则默认关闭；会话保持默认开启。</li><li>关闭规则只移除规则区块（纯规则文件删除），<code>STATE.md</code> 保留。</li></ul>
+<p>排错：</p>
+<table>
+<thead><tr><th>现象</th><th>排查</th></tr></thead>
+<tbody><tr><td>改了规则但回答没变</td><td>内置 Agent 每轮读环境变量/设置，立即生效；<strong>外部 CLI 需重开终端</strong>（它只在启动时读约定文件）</td></tr><tr><td>约定文件里有两段区块</td><td>正常：会话保持 + 用户规则各一段，互不干扰</td></tr><tr><td>只想影响内置 Agent</td><td>把范围改为「仅内置 Agent」，保存后会在下次开终端时移除外部区块</td></tr></tbody>
+</table>
+<hr />
+<h3>5.12 技能导入（v2.7.1）</h3>
+<p>入口：Agent 对话页底部「🧩 技能 → 📥 导入技能」，或 Agent 管理页「📥 导入技能」。</p>
+<p>支持的来源（<code>GET /api/skills/import-sources</code> 会报告本机是否检测到）：</p>
+<table>
+<thead><tr><th>来源 ID</th><th>位置</th><th>结构</th></tr></thead>
+<tbody><tr><td><code>claude</code></td><td><code>~/.claude/skills</code></td><td><code>&lt;name&gt;/SKILL.md</code></td></tr><tr><td><code>gemini</code></td><td><code>~/.gemini/skills</code></td><td>同上</td></tr><tr><td><code>codex</code></td><td><code>~/.codex/skills</code></td><td>同上</td></tr><tr><td><code>copilot</code></td><td><code>~/.copilot/skills</code>、<code>%AppData%\Code\User\prompts</code></td><td>扁平 <code>&lt;name&gt;/SKILL.md</code></td></tr><tr><td><code>vscode</code></td><td><code>~/.vscode/agent-plugins</code></td><td>多层（<code>.plugin/</code> + <code>skills/</code>），需递归</td></tr><tr><td><code>codebuddy</code></td><td>读 <code>~/.codebuddy/plugins/installed_plugins.json</code> 的 <code>installPath</code></td><td><code>cache/&lt;marketplace&gt;/&lt;plugin&gt;/&lt;version&gt;/</code>，版本可能为 <code>unknown</code></td></tr><tr><td><code>dir:&lt;绝对路径&gt;</code></td><td>用户指定</td><td>递归查找 <code>SKILL.md</code></td></tr></tbody>
+</table>
+<p><strong>两段式导入</strong>（不要跳过第一步）：</p>
+<ol><li>选来源 → 面板列出该来源下每一个技能（含「已导入」标记与说明）；</li><li>勾选（可筛选 / 全选当前筛选结果）→ 「导入选中」。</li></ol>
+<blockquote>[!WARNING]<br /><code>~/.vscode/agent-plugins</code> 可能包含市场仓库快照（实测 624 个 <code>SKILL.md</code>）。<br />因此<strong>不提供</strong>「一键全量导入」按钮；CLI 的 <code>plugin import</code> 仍保留全量语义，<br />面板走 <code>POST /api/skills/import {source, names:[...]}</code> 精确导入。</blockquote>
+<p>导入结果：以插件形式装到 <code>~/.fusion/plugins/&lt;name&gt;/</code>，出现在内置 Agent 的 <code>skill_list</code> / <code>skill_view</code>；对话页技能面板会自动刷新。同名已存在时跳过（不覆盖）。</p>
+<p>扫描边界：深度 ≤ 6、单来源 ≤ 400 个 <code>SKILL.md</code>、跳过 <code>node_modules</code>/<code>.git</code>/<code>dist</code>/<code>build</code> 等， 并跟随符号链接（CodeBuddy 的缓存目录多为 junction）。</p>
+<p>排错：</p>
+<table>
+<thead><tr><th>现象</th><th>排查</th></tr></thead>
+<tbody><tr><td>来源显示「未检测到」</td><td>该工具没装或路径不同；用「或指定目录」直接指到你自己的技能库</td></tr><tr><td>列为 0 个</td><td>目录上层不是技能库（没有 <code>SKILL.md</code>）；确认技能目录里确实有 <code>SKILL.md</code></td></tr><tr><td>导入后技能列表没变</td><td>面板会自动刷新；若在终端里跑的内置 Agent，需 <code>/skills</code> 重新读取</td></tr></tbody>
+</table>
+<h3>5.13 文件预览与外部打开（v3.0.0 重写）</h3>
+<p>工作台右侧固定预览面板（顶栏「📄 预览」开关，或面板右上 « 收起为工具轨）。 <strong>它显示的是左侧目录里选中的文件</strong>，不再镜像终端输出。</p>
+<table>
+<thead><tr><th>项</th><th>说明</th></tr></thead>
+<tbody><tr><td>入口</td><td>左侧「文件」分组点任一文件；或文件右键 →「在右侧预览」</td></tr><tr><td>格式</td><td>md（渲染 / 源码双视图）、txt、代码、csv/tsv（表格）、xlsx（多工作表）、docx（标题/段落/表格）、图片（png/jpg/gif/webp/bmp/ico）</td></tr><tr><td>数据源</td><td><code>GET /api/file/preview?path=</code>；图片额外用 <code>GET /api/file/raw?path=</code> 由浏览器解码</td></tr><tr><td>外部打开</td><td><code>POST /api/file/open {path}</code> → 直接打开<strong>源文件</strong>（不再产生 <code>exports/preview-*</code> 副本）</td></tr><tr><td>旧格式</td><td><code>.doc</code> / <code>.xls</code> / <code>.ppt</code> / <code>.pdf</code> 回 <code>kind=legacy</code> + 原因 + 外部打开按钮</td></tr><tr><td>兜底</td><td>不存在 404、目录当文件 400、损坏 office 422；默认不限制目录，见下</td></tr></tbody>
+</table>
+<blockquote>[!IMPORTANT]<br />「外部打开」只使用平台标准入口（Windows <code>cmd /c start</code>、macOS <code>open</code>、Linux <code>xdg-open</code>），<br /><strong>不接受自定义命令</strong>——否则这个接口会变成「能执行任意程序」的入口。</blockquote>
+<p>#### 5.13.1 访问范围（<code>filePreview</code>，v3.0.0）</p>
+<pre data-lang="json">{
+  "filePreview": {
+    "restrictToBindings": false,
+    "maxTextBytes": 1048576
+  }
+}</pre>
+<table>
+<thead><tr><th>字段</th><th>默认</th><th>含义</th></tr></thead>
+<tbody><tr><td><code>restrictToBindings</code></td><td><code>false</code></td><td><code>false</code>：只校验「路径合法 + 是普通文件」，与面板既有能力一致（目录树可浏览任意路径、终端可执行任意命令）。<code>true</code>：只允许 <code>config.tree</code> 绑定目录 + 进程工作目录 + 用户主目录及其子目录，先 <code>EvalSymlinks</code> 再比较，防止符号链接逃逸</td></tr><tr><td><code>maxTextBytes</code></td><td>1 MB</td><td>单次文本预览上限；超出按 UTF-8 字符边界截断并标记「已截断」</td></tr></tbody>
+</table>
+<blockquote>[!TIP]<br />什么时候该打开 <code>restrictToBindings</code>：把面板当<strong>受控服务</strong>给同事用、多人共用一台机器、<br />或目录里有不该被随手翻开的资料。个人本机使用保持默认即可——否则会出现在目录树里<br />点「上级」到未绑定目录后文件列表 403 的「假故障」（这是 E2E 实际抓到的问题）。</blockquote>
+<p>#### 5.13.2 为什么预览能看清 office 内容（不引第三方依赖）</p>
+<ul><li><strong>xlsx</strong>：读 <code>xl/workbook.xml</code>（表名 + rId）→ <code>xl/_rels/workbook.xml.rels</code>（rId → 工作表路径）</li></ul>
+<p>  → <code>xl/sharedStrings.xml</code>（共享字符串，含富文本多片段拼接）→ 各 <code>worksheets/sheetN.xml</code>。   单元格按 <code>r="AB12"</code> 的列字母算下标，<strong>缺失的列补空占位</strong>（不补就整行左移）。</p>
+<ul><li><strong>docx</strong>：读 <code>word/document.xml</code>，按 <code>w:p</code>（段落）/ <code>w:pStyle</code>（标题，兼容 <code>Heading1</code> 与中文版 <code>"1"</code>）</li></ul>
+<p>  / <code>w:tbl</code>（表格）三类块输出；同一段里的多个 <code>w:r</code> 拼接（否则一句话断成多段）。</p>
+<ul><li><strong>csv</strong>：自己按 RFC4180 扫描引号；引号不配对时退化为逐行切分<strong>并明确提示</strong></li></ul>
+<p>  （<code>encoding/csv</code> 遇到未闭合引号只能报错或把后续行全吞进一个单元格）。</p>
+<blockquote>[!NOTE]<br />有意不做：样式、颜色、合并单元格、图表、批注、脚注。预览的目标是「看清内容」，<br />排版精修交给 Word / Excel 本身（外部打开）。</blockquote>
+<h3>5.14 默认 Agent 权限（v3.1.0）</h3>
+<p>面板 →「安全设置」→「Agent 权限」。一处设置同时作用于三条路径：</p>
+<table>
+<thead><tr><th>路径</th><th>生效方式</th></tr></thead>
+<tbody><tr><td>网页对话框</td><td>新建会话的初始模式（用户仍可在对话框里临时改）</td></tr><tr><td>内置 Fusion Agent</td><td>启动参数 <code>--mode &lt;映射值&gt;</code>；完全允许时额外 <code>--dangerously-skip-permissions</code></td></tr><tr><td>外部 CLI</td><td>追加各自「跳过确认」的启动参数（见下表）</td></tr></tbody>
+</table>
+<p>#### 5.14.1 配置</p>
+<pre data-lang="json">{
+  "permissions": {
+    "mode": "full",
+    "allowDestructive": true,
+    "syncToExternal": true
+  }
+}</pre>
+<table>
+<thead><tr><th>字段</th><th>默认</th><th>说明</th></tr></thead>
+<tbody><tr><td><code>mode</code></td><td><code>default</code></td><td><code>default</code> / <code>accept-edits</code> / <code>auto</code> / <code>plan</code> / <code>full</code>。别名 <code>yolo</code>、<code>bypass</code>、<code>all</code> 会归一成 <code>full</code></td></tr><tr><td><code>allowDestructive</code></td><td><code>false</code></td><td>是否连高危命令（<code>rm -rf /</code>、<code>format C:</code>、`curl … \</td><td>sh`）也放行</td></tr><tr><td><code>syncToExternal</code></td><td><code>true</code></td><td>是否把策略翻译成外部 CLI 的启动参数；关掉后外部 CLI 保持自身行为</td></tr></tbody>
+</table>
+<blockquote>[!IMPORTANT]<br /><strong>「完全允许」与「连高危命令也放行」是两个开关，必须都要打开才是真的「一次都不问」。</strong><br />只开 <code>mode=full</code> 时，高危命令仍会单独确认——这是刻意的安全边界。<br />界面会就此给出明确提示，而不是让用户以为设置没生效。</blockquote>
+<p>#### 5.14.2 各 CLI 的参数映射（实测 <code>--help</code>，2026-11-21）</p>
+<table>
+<thead><tr><th>Agent</th><th>完全允许</th><th>自动 / 接受编辑</th><th>计划（只读）</th></tr></thead>
+<tbody><tr><td>claude-code</td><td><code>--permission-mode bypassPermissions</code></td><td><code>--permission-mode acceptEdits</code></td><td><code>--permission-mode plan</code></td></tr><tr><td>codex</td><td><code>--dangerously-bypass-approvals-and-sandbox</code></td><td><code>--sandbox workspace-write</code></td><td>—</td></tr><tr><td>gemini-cli / antigravity-key</td><td><code>--approval-mode yolo</code></td><td><code>--approval-mode auto_edit</code></td><td><code>--approval-mode plan</code></td></tr><tr><td>kimi-code</td><td><code>--auto</code></td><td><code>--yolo</code></td><td>—</td></tr><tr><td>hermes</td><td><code>--yolo --accept-hooks</code></td><td><code>--accept-hooks</code></td><td>—</td></tr><tr><td>opencode / pi / openclaw / minimax-code / dsh / grok</td><td>—</td><td>—</td><td>—</td></tr></tbody>
+</table>
+<blockquote>[!WARNING]<br /><strong>kimi 的两档语义与其它 CLI 相反</strong>：它的 <code>--yolo</code> 是「Ask When Needed」<br />（常规自动、危险仍问），<code>--auto</code> 才是「Never Ask」（从不打断）。<br />照别的 CLI 习惯把 <code>--yolo</code> 当全放行，就会得到「设了完全允许却还在问」。<br />这张表来自真实 <code>--help</code>，修改前请重新核对——参数写错会让 CLI 因未知 flag 直接退出。</blockquote>
+<blockquote>[!NOTE]<br />最后一行那 6 个 CLI 的 <code>--help</code> 里没有任何「跳过确认」的启动参数<br />（opencode 走 <code>opencode.json</code>、pi/openclaw 走各自的 trust 机制）。<br />面板不会替它们猜参数，界面会如实标注「该 CLI 未提供跳过确认的启动参数」。</blockquote>
+<p>#### 5.14.3 不覆盖用户的显式选择</p>
+<ul><li>用户已在 Agent 的「参数」里写了同类 flag → 不重复追加（重复 flag 有的 CLI 会报错）。</li><li>用户写了相反意图（如 claude 的 <code>--permission-mode manual</code>）→ 完全不干预。</li><li>自定义 Agent（不在上表）→ 一个参数都不加。</li></ul>
+<h3>5.15 巡检（「监察史」）配置（v2.8）</h3>
+<pre data-lang="json">{
+  "inspector": {
+    "enabled": true,
+    "intervalMinutes": 10,
+    "lookbackMinutes": 10,
+    "agentId": "",
+    "autoFix": false,
+    "notify": true
+  }
+}</pre>
+<table>
+<thead><tr><th>字段</th><th>说明</th></tr></thead>
+<tbody><tr><td><code>enabled</code></td><td>默认 <code>true</code>；旧配置按结构版本 <strong>v9</strong> 一次性补齐</td></tr><tr><td><code>intervalMinutes</code></td><td>默认 <strong>10</strong>；范围 1~1440；改后立即重新排程</td></tr><tr><td><code>lookbackMinutes</code></td><td>回看窗口，默认等于周期</td></tr><tr><td><code>agentId</code></td><td>承担巡检的 Agent；空 = <code>defaultAgentId</code>（内置 fusion）</td></tr><tr><td><code>autoFix</code></td><td>默认 <code>false</code>；开启后<strong>只</strong>做模型/提供方重新校准（不安装/不升级/不杀进程）</td></tr><tr><td><code>notify</code></td><td>写审计 <code>inspector.run</code>，默认 <code>true</code></td></tr></tbody>
+</table>
+<p>巡检项（全部确定性，不调用模型）：</p>
+<table>
+<thead><tr><th>类别</th><th>判定</th><th>严重度</th></tr></thead>
+<tbody><tr><td>终端异常退出</td><td><code>status=exited</code> 且退出码 ≠ 0</td><td>high</td></tr><tr><td>会话无进展</td><td>忙碌时长 &gt; 周期 × 3</td><td>mid</td></tr><tr><td>轮次中断 / 空输出</td><td><code>session_turns.status=interrupted</code> 或 <code>done</code> 但 answer 为空</td><td>mid</td></tr><tr><td>审计失败</td><td>回看窗口内 <code>result=fail</code></td><td>mid</td></tr><tr><td>Agent 未安装</td><td>命令不在 PATH</td><td>info</td></tr><tr><td>无启用提供方</td><td>所有模型请求必失败</td><td>high</td></tr><tr><td>注入全关</td><td>会话保持与规则都关闭</td><td>info</td></tr></tbody>
+</table>
+<p>接口：<code>GET /api/inspector</code>、<code>POST /api/inspector/run</code>、<code>POST /api/inspector/settings</code>。</p>
+<p>排错：</p>
+<table>
+<thead><tr><th>现象</th><th>排查</th></tr></thead>
+<tbody><tr><td>巡检一直没有结果</td><td>定时巡检<strong>首次要等一个周期</strong>（避免刚启动时空数据误报）；点「立即巡检」可立刻看</td></tr><tr><td>改周期没生效</td><td>保存会调用 <code>ApplyInspector()</code> 重建 timer；若仍无变化，看 <code>/api/inspector</code> 的 <code>nextRun</code></td></tr><tr><td>巡检把「未安装」报成问题</td><td>不会——未安装是 <code>info</code>，不计入不健康。若看到 high，说明是「曾可用后消失」</td></tr><tr><td>想让它自动修</td><td>打开 <code>autoFix</code>（只校准模型/提供方，其余仍要人工）</td></tr></tbody>
+</table>
+<h3>5.16 核验与自检脚本（v2.9）</h3>
+<p>这几个脚本不是测试的替代品，而是<strong>「现在这一份代码到底行不行」的现场体检</strong>。 一行命令、几秒钟，输出可判定的结论。</p>
+<table>
+<thead><tr><th>脚本</th><th>用途</th><th>何时用</th></tr></thead>
+<tbody><tr><td><code>node scripts/verify-features.mjs</code></td><td>按 FR 组织 45 项，调真实 API 判定可用性</td><td>升级后、交付前</td></tr><tr><td><code>node scripts/contract-audit.mjs</code></td><td>31 项接口契约（集合非 null、错误可读）</td><td>改了任何 handler 之后</td></tr><tr><td><code>node scripts/doc-numbers.mjs --check</code></td><td>文档数字 ↔ 代码真实数字</td><td>改了 Agent/工具/命令数量后</td></tr><tr><td><code>node scripts/run-all-e2e.mjs [关键字]</code></td><td>串行跑全部 E2E 并汇总</td><td>只想跑 E2E（不跑单测/构建）</td></tr><tr><td><code>go run ./scripts/perf-probe .</code></td><td>真实规模性能探针</td><td>怀疑「卡」的时候</td></tr></tbody>
+</table>
+<blockquote>[!TIP]<br />三个核验脚本都会<strong>先登录</strong>（默认 <code>admin</code> / <code>Admin123</code>，可用 <code>FA_PASSWORD</code> 覆盖），<br />因此服务必须已在运行。它们只读，不修改配置（<code>doc-numbers</code> 完全不碰服务）。</blockquote>
+<p>排错增补：</p>
+<table>
+<thead><tr><th>现象</th><th>原因与处置</th></tr></thead>
+<tbody><tr><td>界面一直转圈</td><td>已内置超时（普通 20s / 长任务 180s / 文件预览 15s）。看到「请求超时」说明后端卡住 → 看服务日志；看到「无法连接后端」说明进程没了 → 重启</td></tr><tr><td>目录树很卡 / 只显示部分</td><td>单目录超过 1200 项会截断，顶部显示「共 N 项（已截断）」；用搜索框缩小范围</td></tr><tr><td>配置改坏想回滚</td><td><code>config/config.json.bak</code> 是上一次保存的版本；拷回即可（<code>.bak</code> 只在内容变化时刷新）</td></tr><tr><td>改了配置但没生效</td><td>检查是否有 <code>.tmp</code> 残留（原子写的中间文件）；正常情况下不该有</td></tr></tbody>
+</table>
+<h3>5.17 交付前的文档核对（v3.5.0）</h3>
+<p>文档会「静默损坏」：编号被吞、小节错序、矩阵映射到不存在的测试——Markdown 照样渲染， 测试照样全绿。所以交付前必须跑一条命令：</p>
+<pre data-lang="bash">node scripts/audit-requirements.mjs --check</pre>
+<table>
+<thead><tr><th>检查项</th><th>失败意味着</th></tr></thead>
+<tbody><tr><td>§7 小节编号</td><td>有重复 / 跳号 / 顺序倒挂 / 版本号倒挂 → 读者按版本找不到</td></tr><tr><td>验收项编号</td><td>有缺号（作废区间 <code>85~88</code>、<code>114~117</code> 除外）→ 有验收项被误删</td></tr><tr><td>验收项归属</td><td>有编号游离在任何 <code>### 7.x</code> 之外 → 条目被插到了错误位置</td></tr><tr><td>矩阵覆盖</td><td>有有效验收项没有映射行 → 「测了什么」说不清</td></tr><tr><td>悬空引用</td><td>矩阵引用了不存在的编号 → 文档自相矛盾</td></tr></tbody>
+</table>
+<p>#### 一键测试的步骤顺序（为什么核对排在前面）</p>
+<table>
+<thead><tr><th>步骤</th><th>内容</th><th>大约耗时</th></tr></thead>
+<tbody><tr><td>0a</td><td><code>check-test-entry.mjs</code> 入口结构（ASCII / 括号 / 引用存在）</td><td>1 s</td></tr><tr><td>0b</td><td><code>doc-numbers.mjs</code> 文档硬数字（13 Agent / 19 工具 / 90 项）</td><td>3 s</td></tr><tr><td><strong>0c</strong></td><td><strong><code>audit-requirements.mjs</code> 需求结构 + 矩阵覆盖 + 反向引用</strong></td><td><strong>1 s</strong></td></tr><tr><td><strong>0d</strong></td><td><strong><code>self-test-audit.mjs</code> 核对脚本自检（六类注入缺陷必须都被抓到）</strong></td><td><strong>1 s</strong></td></tr><tr><td><strong>0e</strong></td><td><strong><code>verify-prompt-doc.mjs</code> 提示词模板的事实核对（实战对照表 vs 需求文档）</strong></td><td><strong>1 s</strong></td></tr><tr><td><strong>0f</strong></td><td><strong><code>check-vue-template-refs.mjs</code> Vue 模板引用（模板调用的函数必须已定义）</strong></td><td><strong>1 s</strong></td></tr><tr><td>1</td><td><code>go vet ./...</code></td><td>5 s</td></tr><tr><td>2</td><td><code>go test ./...</code></td><td>30 s</td></tr><tr><td>3-4</td><td>Vitest + 前端构建</td><td>8 s</td></tr><tr><td>5</td><td>E2E 全套 45 个（需服务在跑）</td><td>10~20 min</td></tr></tbody>
+</table>
+<blockquote><strong>v3.6.0 新增一步 <code>cd web &amp;&amp; node e2e/tree-v36.mjs</code>（排 <code>tree-suite.mjs</code> 之后）</strong>。<br />它自带造树（<code>%TEMP%</code> 下现建 4 层），所以「第 4 层能不能展开」不依赖本项目目录有多深；<br />只靠 <code>tree-suite.mjs</code> 是不够的——那个套件跑在本项目上，恰好只有两层目录时<br />「深一层的代码没写」也不会失败。<strong>测试对象的形状不能恰好掩盖被测缺陷。</strong></blockquote>
+<blockquote><strong>0d 为什么必要</strong>：核对脚本自己写错时会永远输出「通过」，那比没有脚本更糟。<br />自检在临时副本上注入六类缺陷（缺号 / 小节重复 / 版本倒挂 / 漏映射 / 悬空编号 /<br />假文件引用），每一类都必须被拦下。开发过程中这一步真的抓到两个 bug：<br />① 悬空编号用 <code>[min,max]</code> 过滤导致 999 检不出；② 脚本没检查引用文件是否存在。<br /><br /><strong>0e 为什么必要</strong>：《提示词·系统工程模板》的说服力全在「实战对照表」——<br />如果它把版本号写错或引用了不存在的文件，就从「经验」变成「故事」，<br />读者照着学会学到错的。所以它的 6 条事实（版本号 / FR 编号 / 文件路径）<br />都要与需求文档对账。</blockquote>
+<blockquote>核对放在最前面的理由：<strong>文档结构不对时，跑 20 分钟 E2E 是浪费</strong>。<br />而且这类问题最容易在「最后一次改文档」时引入（本轮的 127~137 就是改文档时丢的）。</blockquote>
+<p>#### 忘记管理员密码时的自救流程</p>
+<pre data-lang="bash">fusionagent reset-password                       # 重置 admin 为 Admin123，解绑动态码，踢掉旧会话
+fusionagent reset-password -user admin -password 'Xxx12345' -data data</pre>
+<table>
+<thead><tr><th>行为</th><th>说明</th></tr></thead>
+<tbody><tr><td>密码 ≥ 8 位</td><td>否则拒绝（退出码 2），不会把弱密码写进库</td></tr><tr><td>账号必须存在</td><td>不存在则报错（退出码 1），<strong>不会</strong>静默创建</td></tr><tr><td>解除停用</td><td><code>disabled</code> 清零（否则重置了也登不进）</td></tr><tr><td>撤销旧会话</td><td>所有 <code>auth_sessions</code> 立即失效</td></tr><tr><td>解绑动态码</td><td>默认同时清 <code>totp_secret</code> 与恢复码（<code>-reset-totp=false</code> 可保留）</td></tr><tr><td>要求下次改密</td><td>默认 <code>-require-change=true</code></td></tr></tbody>
+</table>
+<p>已被 <code>cmd/server/reset_password_test.go</code> 的 6 项断言覆盖（改库而不是改内存、撤销会话、 清 TOTP、可保留 TOTP、拒短密码、拒未知账号）。</p>
+<p>#### 发布前的最小检查清单</p>
+<pre>[ ] node scripts/check-test-entry.mjs
+[ ] node scripts/doc-numbers.mjs --check
+[ ] node scripts/audit-requirements.mjs --check     ← v3.5.0 新增
+[ ] node scripts/self-test-audit.mjs                ← v3.5.0 新增（核对脚本自检）
+[ ] node scripts/verify-prompt-doc.mjs              ← v3.5.0 新增（模板事实核对）
+[ ] node scripts/check-vue-template-refs.mjs        ← v3.6.1 新增（模板引用静态门禁）
+[ ] node scripts/check-doc-hygiene.mjs --check      ← 2026-11-24 新增（编号唯一/无控制字符/换行统一）
+[ ] node scripts/self-test-hygiene.mjs              ← 2026-11-24 新增（卫生检查器自检：四类注入）
+[ ] go vet ./... &amp;&amp; go test ./... -count=1
+[ ] npx vitest run &amp;&amp; npx vite build
+[ ] 文档指纹：powershell -NoProfile -File _META/tools/docfp.ps1 -Check docs/*.md README.md
+    （通配符由脚本自己展开；2026-11-24 前这条命令在 -File 下根本跑不通）
+[ ] md2html 重新生成（docs/*.md → .txt/.html）</pre>
+<hr />
+<h2>6. 界面操作指南</h2>
+<h3>6.1 工作台</h3>
+<ol><li><strong>工作区（侧栏第一行）</strong>：显示当前工作区名称与数量。</li></ol>
+<ul><li><code>＋</code> 添加：<strong>弹出可视化目录选择器</strong>，可逐层浏览（双击进入 / 上级 / 面包屑 / 粘贴路径直达 / 快捷位置），支持<strong>弹窗内新建文件夹</strong>，选中后自动填名称 → 「确定」即创建并切换。</li><li>点选择器 → 下拉列表 → 点目标工作区即切换（当前目录重置为该工作区根）。</li><li>hover 列表项出现 <code>×</code> → 确认后移除（<strong>不删除磁盘文件</strong>）。</li><li>首次使用会自动把默认目录登记为第一个工作区；刷新后回到上次工作区。</li></ul>
+<ol><li><strong>侧栏可收起</strong>：点 <code>«</code> 收起为工具轨（展开/工作区/上级/刷新/搜索/开终端），状态会记住。</li><li><strong>树根</strong>：顶部 <code>📂 目录名</code> 是当前目录，不是列表项；右侧 <code>↻</code> 刷新它。</li><li><strong>逐层展开</strong>：点目录行前的 <code>▸</code> 展开子目录（按需加载），<code>▾</code> 折叠；子层自动缩进。</li><li><strong>搜索</strong>：顶部搜索框输入即搜，会自动扫描两层，能搜到未展开的深层目录；命中词高亮，<code>Esc</code> 清空。</li><li><strong>最近访问 / 已绑定目录</strong>：两个可折叠分组；「清空」可重置最近访问。</li><li><strong>绑定</strong>：底部绑定条显示当前状态（灰点=未绑定，绿点=已绑定）。点击展开选择 Agent 与模型 → 「绑定到当前目录」。</li><li>需要普通命令行时，Agent 选 <strong>💻 纯 Shell（不启动 Agent）</strong>。</li><li>点「▶ 在此打开终端」新建 Tab。</li><li><strong>键盘</strong>：<code>↑/↓</code> 在可见序列中移动（含已展开子层），<code>→</code> 展开、<code>←</code> 折叠/返上级，<code>Enter</code> 开终端。</li><li><strong>右键目录</strong>：在此打开终端 / 绑定当前选择 / 复制路径 / 设为当前目录。</li><li>Tab 操作：单击切换、双击重命名、右键菜单（重命名/重启/复制/关闭其他/关闭）。</li><li>快捷键：<code>Ctrl+T</code> 新建、<code>Ctrl+W</code> 关闭（终端内同样有效）。</li><li>顶部显示「运行中/总数」，可一键「清理 N」回收已退出 Tab。</li><li><strong>终端全屏</strong>：工具条点「⤢ 全屏」后终端铺满整个视口（目录树与顶栏让位），按钮变为「⤡ 退出全屏」；</li></ol>
+<p>    <code>Esc</code> 或 <code>Ctrl+Shift+F</code> 退出。切换后终端会自动重新排版，不会出现半屏。     （这是布局级全屏，不调用浏览器 Fullscreen API，因此在受管/嵌入环境也一定可用。）</p>
+<ol><li>进程退出时底部出现提示条，可重新启动 / 清屏 / 复制输出。</li></ol>
+<h3>6.2 模型网关（四页签）</h3>
+<table>
+<thead><tr><th>页签</th><th>用途</th></tr></thead>
+<tbody><tr><td>概览</td><td>模式、默认提供方、本地地址、令牌、注入开关；KPI 与统计</td></tr><tr><td>提供方</td><td>卡片式增删改；每张卡有启用开关、协议/鉴权/Key 状态、单条「测试」</td></tr><tr><td>路由映射</td><td>Agent → 提供方 / 模型（per-agent 模式生效）</td></tr><tr><td>诊断与示例</td><td>全部连通性自检、接入示例（可复制）</td></tr></tbody>
+</table>
+<p>修改后标签栏出现「● 有未保存的修改」，点右上「保存配置」生效。</p>
+<h3>6.3 Agent 管理</h3>
+<ul><li>顶部 KPI：内置 / 自定义 / 命令可用 / 未安装 / <strong>默认 Agent</strong>。</li><li>「全部检测」并行检查 PATH；未安装会在列表与绑定下拉中标注。</li><li><strong>「检查更新」</strong>：逐个跑 <code>&lt;cmd&gt; --version</code>，识别安装来源（mise / npm / winget / scoop / brew / builtin），列表显示版本号与来源徽标。</li><li><strong>操作列按钮</strong>：</li></ul>
+<p>  | 按钮 | 作用 | 何时用 |   | :--- | :--- | :--- |   | 编辑 | 改名称/命令/参数/模型/提供方 | 常规配置 |   | <strong>诊断</strong> | 六项体检：命令 / 版本 / 提供方 / 配置 / 网关 / 实测问答 | 「某个 Agent 用不了」时先点这个 |   | <strong>🔧 修复</strong> | 自动：校准模型 → 重写配置 → 缺失时安装 → <strong>按需</strong>升级 → 深度复测 | 诊断出现红项时 |   | <strong>⤒ 升级</strong> | 执行官方升级命令并对比前后版本 | 想用最新版时 |   | 配置 | 查看/写入该工具指向面板的配置 | 想手动核对时 |   | 设为默认 | 新建终端优先用它 | 换主用 Agent |</p>
+<ul><li>支持搜索；内置可编辑不可删；自定义可增删。</li><li><strong>ID 规则</strong>：可手填（仅字母/数字/<code>-</code>/<code>_</code>）；留空则按名称自动生成并显示预览。纯中文名会生成 <code>agent-xxxxx</code>，不会失败。</li><li><strong>编辑已有 Agent 时 ID 不可改</strong>（避免目录绑定失效），界面已标注「不可改」。</li></ul>
+<h3>6.5 内置 Fusion Agent（无需安装，v2.5 吸收 Antigravity CLI 1.5.10）</h3>
+<pre data-lang="bash">fusionagent agent                          # 交互式 REPL
+fusionagent agent -p "解释这个仓库的架构"     # 一次性
+fusionagent agent -c                        # 续接最近会话
+fusionagent agent --conversation &lt;id&gt;       # 按 ID 续接
+fusionagent agent --mode plan               # default|accept-edits|auto|plan|yolo
+fusionagent agent --model qhbig/deepseek-v4-flash --dir D:/proj
+fusionagent agent --add-dir D:/shared       # 额外允许目录（可重复）
+fusionagent agent --sandbox                 # 禁读 ~/.config / AppData\\Roaming 等
+fusionagent agent --dangerously-skip-permissions
+fusionagent agent --output-format json -p "总结这个仓库"
+fusionagent agent --exec=false              # 禁止执行 shell</pre>
+<p>REPL 内斜杠命令：</p>
+<table>
+<thead><tr><th>命令</th><th>说明</th></tr></thead>
+<tbody><tr><td><code>/help</code></td><td>帮助（全部命令）</td></tr><tr><td><code>/model [name]</code></td><td>查看（列出全部 provider/model）/ 切换模型</td></tr><tr><td><code>/mode [mode]</code></td><td>切换执行模式（default / accept-edits / auto / plan / yolo）</td></tr><tr><td><code>/dir [path]</code> · <code>/add-dir &lt;path&gt;</code></td><td>切换工作目录 · 追加允许目录</td></tr><tr><td>`/session list\</td><td>new\</td><td>resume &lt;id&gt;\</td><td>rename &lt;标题&gt;\</td><td>delete &lt;id&gt;\</td><td>fork\</td><td>export`</td><td>会话管理</td></tr><tr><td><code>/compact [保留条数]</code></td><td>压缩上下文（不切断工具链）</td></tr><tr><td><code>/checkpoint [标签]</code> · <code>/rewind [序号]</code></td><td>打检查点 · 回退</td></tr><tr><td><code>/clear</code></td><td>清空当前上下文</td></tr><tr><td><code>/todo</code> · <code>/tasks</code> · <code>/kill &lt;id&gt;</code></td><td>任务清单 · 后台任务 · 终止任务</td></tr><tr><td><code>/skills</code> · <code>/mcp</code></td><td>可用技能 · MCP 服务状态</td></tr><tr><td><code>/config</code> · <code>/effort</code> · <code>/max-turns</code> · <code>/sandbox</code></td><td>查看设置 · 推理强度 · 轮次上限 · 沙箱开关</td></tr><tr><td><code>/allow</code> · <code>/deny</code></td><td>查看/添加放行与禁止规则</td></tr><tr><td><code>/status</code> · `/export [md\</td><td>json]`</td><td>会话统计 · 导出（md 落盘到 <code>.fusion/exports/</code>）</td></tr><tr><td><code>/repair &lt;agentId&gt;</code></td><td><strong>让面板修复指定 Agent</strong>（等价于点「🔧 修复」）</td></tr><tr><td><code>/exit</code></td><td>退出</td></tr></tbody>
+</table>
+<p>其它输入形式：<code>@文件</code> 附带文件内容；<code>!命令</code> 直接执行 shell；行尾 <code>\</code> 续行；网页端 <code>Esc</code> 中断当前回复。</p>
+<p>工具集（19 类）：<code>read_file</code> / <code>write_file</code> / <code>edit_file</code> / <code>multi_edit</code> / <code>apply_patch</code> / <code>list_dir</code> / <code>glob</code> / <code>grep</code> / <code>run_command</code> / <code>task_list</code> / <code>task_output</code> / <code>task_kill</code> / <code>todo_write</code> / <code>todo_read</code> / <code>skill_list</code> / <code>skill_view</code> / <code>web_fetch</code> / <code>web_search</code> / <code>task_agent</code>（子代理）。</p>
+<p>安全边界：文件操作限制在工作目录（<code>--add-dir</code> 可扩充）；覆盖前写 <code>.bak</code>；<code>--exec=false</code> 禁用命令执行； 沙箱禁读 <code>~/.config</code>、<code>XDG_CONFIG_HOME</code>、<code>AppData\\Roaming</code>、<code>.git-credentials</code>；高危命令即使 <code>yolo</code> 也需确认。</p>
+<h3>6.5c 工具面板（v2.7.1）</h3>
+<p>对话页底部「🛠 工具」折叠条：</p>
+<ul><li>列出当前会话可见的全部工具（内置 19 类 + 已连接的 MCP 工具），显示说明与参数（必填带 <code>*</code>）。</li><li>顶部输入框可按名称/说明筛选。</li><li>「插入」把 <code>请调用工具 &lt;name&gt;，参数：…</code> 模板写进输入框；点参数名插入 <code>&lt;参数&gt;=</code>。</li></ul>
+<blockquote>这里<strong>刻意不提供</strong>「点一下直接执行」：手动执行会绕过权限确认与模型上下文，<br />属于在安全边界上开口子。要执行工具，让模型调用（有确认卡片），或直接在终端敲命令。</blockquote>
+<h3>6.5d 技能（v2.7.1）</h3>
+<p>底部「🧩 技能」折叠条列出项目/用户/插件来源的技能，右上「📥 导入技能」打开导入面板 （详见 §5.12）。导入后列表自动刷新。</p>
+<h3>6.5e 右侧文件预览（v3.0.0）</h3>
+<p>工作台右侧面板（详见 §5.13）。<strong>语义是「右侧浏览左侧选中的文件」</strong>，不是终端镜像。</p>
+<ol><li>左侧目录树 →「文件」分组 → 点任意文件；右侧立即显示该文件内容。</li><li>md 可在「渲染 / 源码」之间切换；txt 与代码是等宽、不折行（长行横滚，或开「适应宽度」缩字号）。</li><li>csv / xlsx 渲染成表格：列标 A/B/C…AA、首行加粗、单元格不折行；xlsx 多表可切页。</li><li>docx 渲染标题 / 段落 / 表格；图片直接显示。</li><li><code>.doc / .xls / .ppt / .pdf</code> 显示原因 + 「外部打开」按钮（不产生乱码）。</li><li>面板宽度可拖拽（双击恢复默认）、可一键加宽、可收成竖向工具轨；宽度与选中文件都持久化。</li></ol>
+<blockquote>[!TIP]<br />「文件」分组的图标能一眼区分能不能预览：📝 md、📄 文本、📜 代码、📊 表格、📘 Word、<br />🖼 图片、📎 旧格式（需外部打开）、⚙ 二进制。</blockquote>
+<p>#### 与 v2.8「终端预览」的关系（为什么推翻）</p>
+<p>v2.8~v2.9.1 这里显示的是<strong>终端输出</strong>（还为此实现了 VT 屏幕回放）。 用户第三次指出：「右侧浏览左侧的 md|txt|excel|word 等格式的，不是实时展示左侧内容」。 终端输出已由终端本身承载，再镜像一份既冗余又与「看文件」抢同一个面板，故整体移除。 VT 回放模块（<code>internal/terminal/vt.go</code>）保留，仍服务「导出终端输出」（§6.6）， 其技术结论（真实 cols/rows、交替屏、CJK 双宽）在导出路径上依然有效。</p>
+<h3>6.5f Agent 生成的文件（v3.2.0）</h3>
+<p>左侧「文件」之下新增「<strong>Agent 生成</strong>」分组：它列的是<strong>Agent 写出来的文件</strong>（可跨子目录、 可被覆盖），点一下右侧就预览——与「文件」分组同一套预览行为，区别只在数据来源。</p>
+<p>#### 数据从哪来</p>
+<table>
+<thead><tr><th>来源</th><th>触发</th><th>标签</th><th>说明</th></tr></thead>
+<tbody><tr><td><code>builtin</code></td><td>内置 Agent 工具成功写文件（<code>write_file</code> / <code>edit_file</code> / <code>multi_edit</code> / <code>apply_patch</code>）</td><td>工具名（绿 = 新建，橙 = 修改）</td><td>面板能看到工具调用，信息最准（含会话 ID）</td></tr><tr><td><code>scan</code></td><td>点「扫描」，按修改时间扫描当前目录</td><td>扫描</td><td>外部 CLI 在终端里写文件时面板收不到工具调用，这是兜底</td></tr></tbody>
+</table>
+<p>#### 台账与接口</p>
+<ul><li>台账文件：<strong><code>~/.fusion/artifacts.json</code></strong>（<code>FUSION_HOME</code> 可改根目录），上限 <strong>300</strong> 条，</li></ul>
+<p>  超出按时间淘汰最旧；同一路径只保留一行。</p>
+<ul><li><code>GET /api/artifacts?dir=&amp;limit=</code>：列出条目。<code>dir</code> 为空 = 全部目录（<strong>不会</strong>退化成工作目录）。</li><li><code>GET /api/artifacts/scan?dir=&amp;minutes=</code>（或 POST）：扫描并入账。<code>minutes</code> 默认 120，</li></ul>
+<p>  上限 7 天；深度 ≤ 3，跳过 <code>.git</code> / <code>node_modules</code> / <code>dist</code> / <code>build</code> / <code>venv</code> / <code>__pycache__</code>   与所有以 <code>.</code> 开头的目录；单次结果上限 200。</p>
+<ul><li><code>POST /api/artifacts/clear {dir?}</code>：<strong>只清索引，不删磁盘文件</strong>。确认框里明确写了这一点。</li></ul>
+<p>#### 刷新时机</p>
+<p>写入工具结束事件、窗口重新获得焦点、10 秒轮询（仅分组展开且页面可见）、 每轮对话结束兜底一次。四条路径共用同一个「正在进行就合并」的节流，不会打四份请求。</p>
+<p>#### 排错</p>
+<table>
+<thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
+<tbody><tr><td>内置 Agent 写了文件，列表没出现</td><td>工具失败被拒（权限 / 越界），按设计不入账</td><td>看对话里的工具结果；或点「扫描」（它按 mtime 发现文件）</td></tr><tr><td>外部 CLI 写了文件，列表没出现</td><td>面板看不到终端里的工具调用</td><td>点「扫描」（默认看 2 小时内）；更早的文件把 <code>minutes</code> 调大</td></tr><tr><td>列表里出现自己手工改的文件</td><td>扫描是启发式的，只看修改时间</td><td>那是 <code>scan</code> 标签的已知取舍；清空列表即可，文件不会被动</td></tr><tr><td>覆盖预览中的文件后右侧没变</td><td>旧版只看路径变化</td><td>v3.2.0 已修（<code>fileVersion</code> 计数 + 生成物事件）；若仍复现请检查浏览器缓存</td></tr><tr><td>点「清空」后文件不见了</td><td>不应发生</td><td>清空只删台账条目；文件消失请查审计 <code>artifacts.clear</code> 与磁盘操作记录</td></tr></tbody>
+</table>
+<h3>6.5g 打开方式与所在目录文件树（v3.3.0）</h3>
+<p>预览面板现在能「对文件做事」：选应用打开、刷新、在所在目录里换文件、右键六项、浮窗。</p>
+<p>#### 打开方式：候选从哪来</p>
+<table>
+<thead><tr><th>来源</th><th>取法</th><th>说明</th></tr></thead>
+<tbody><tr><td><code>builtin</code></td><td>固定首项「系统默认应用」</td><td>走操作系统 MIME 关联</td></tr><tr><td><code>registry</code></td><td><code>reg query HKCU\...\FileExts\&lt;ext&gt;\OpenWithList</code>、<code>HKCR\Applications\&lt;exe&gt;\shell\open\command</code></td><td>用户机器上真的注册过的程序（右键「打开方式」里那些）</td></tr><tr><td><code>path</code></td><td><code>LookPath</code> + 常见安装路径探测</td><td>VS Code / Cursor / Notepad++ / Sublime / Typora / 记事本 / 画图 / Word / Excel / PowerPoint / WPS / SumatraPDF / Edge / Chrome / Firefox / Windows Terminal</td></tr></tbody>
+</table>
+<p>候选按扩展名缓存 <strong>60 秒</strong>（每次点文件都读注册表会让侧栏明显变慢）。 未安装的条目<strong>照样返回</strong>（<code>available=false</code>, <code>note="未检测到安装"</code>），前端置灰并说明原因。</p>
+<p>#### 安全边界（重要）</p>
+<ul><li><code>GET /api/file/open-with</code> 返回的每一项<strong>不含</strong> <code>command</code>（可执行路径不下发）。</li><li><code>POST /api/file/open {path, appId}</code> 只接受上述候选的 <code>id</code>；传路径（如</li></ul>
+<p>  <code>C:\Windows\System32\calc.exe</code>）返回 <strong>400</strong> 并列出可用 id。</p>
+<ul><li>启动不拼 shell：Windows 普通 exe 用「exe + path」两个独立参数；</li></ul>
+<p>  <code>.cmd/.bat</code> 经 <code>cmd /c</code> 且整条命令行加引号；均 <code>HideWindow</code>（不闪黑框）。</p>
+<p>#### 其余三个接口</p>
+<table>
+<thead><tr><th>接口</th><th>用途</th><th>注意</th></tr></thead>
+<tbody><tr><td><code>GET /api/file/tree?dir=&amp;all=</code></td><td>预览面板的一层目录（目录 + 文件，目录在前）</td><td>单层上限 1200；隐藏项随 <code>all=1</code></td></tr><tr><td><code>POST /api/file/reveal {path}</code></td><td>在文件管理器里<strong>选中</strong>该文件</td><td>Windows <code>explorer /select,</code>；macOS <code>open -R</code>；Linux 退回打开目录</td></tr><tr><td><code>GET /api/file/download?path=</code></td><td>另存为</td><td><code>attachment</code> + <code>filename*=UTF-8''</code> + <code>nosniff</code></td></tr></tbody>
+</table>
+<p>三个接口都走 <code>resolveAllowed</code>：能看到文件的范围与其它接口一致，不因「只是列目录」放宽。</p>
+<p>#### 排错</p>
+<table>
+<thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
+<tbody><tr><td>下拉里只有「系统默认应用」</td><td>该扩展名没注册「打开方式」，且常见应用都没探测到</td><td>正常；用默认应用即可。装了软件后点 ↻ 重取候选（有 60 秒缓存）</td></tr><tr><td>选项显示「（未安装）」且不可选</td><td>探测规则命中但路径不存在</td><td>装到默认位置，或用系统默认打开</td></tr><tr><td>选完点「打开」报「未知的打开方式」</td><td>候选缓存已过期（例如刚卸载）</td><td>点 ↻ 重新取候选</td></tr><tr><td>「在文件夹显示」只打开了目录、没选中文件</td><td>Linux 没有统一的「选中」语义</td><td>平台限制，已如实退回打开目录</td></tr><tr><td>文件树的根不是当前文件所在目录</td><td>用户显式设过「文件树根目录」</td><td>点到根之外的文件会自动解除；或右键根节点重设</td></tr><tr><td>右键菜单被窗口边缘裁掉</td><td>旧版坐标未收敛</td><td>v3.3.0 已按视口收敛；若仍复现请反馈窗口尺寸</td></tr></tbody>
+</table>
+<h3>6.5h 全部同意（v3.4.0）</h3>
+<p>对话页的「⚡ 全部同意」是<strong>会话级</strong>放行：打开后常规操作不再逐个询问。</p>
+<p>#### 与另外两处权限设置的分工</p>
+<table>
+<thead><tr><th>位置</th><th>作用范围</th><th>持久</th><th>用途</th></tr></thead>
+<tbody><tr><td>「⚡ 全部同意」（对话页）</td><td>仅当前会话（内存）</td><td>❌</td><td>这次任务别打断我</td></tr><tr><td>安全设置 → Agent 权限（<code>config.permissions</code>）</td><td>全局默认策略（含终端里的外部 CLI）</td><td>✅</td><td>「我这个环境就别反复问」</td></tr><tr><td>Agent 参数 / 配置文件</td><td>单次启动参数</td><td>取决于配置</td><td>特殊场景</td></tr></tbody>
+</table>
+<p>#### 两个开关，不是一键擦盘</p>
+<table>
+<thead><tr><th>状态</th><th>常规操作（改文件 / 跑测试）</th><th>高危命令（<code>rm -rf /</code>、<code>format</code>、`curl\</th><th>sh`）</th></tr></thead>
+<tbody><tr><td>关闭（默认）</td><td>逐个确认</td><td>逐个确认</td></tr><tr><td>⚡ 全部同意</td><td><strong>不再询问</strong></td><td><strong>仍然询问</strong></td></tr><tr><td>连高危也放行</td><td>不再询问</td><td>不再询问</td></tr></tbody>
+</table>
+<p>关闭「全部同意」时「连高危也放行」会一起归零——避免「以为关了其实还在静默」。</p>
+<p>#### 边界（不会因为「全部同意」而改变）</p>
+<ul><li><code>deny</code> 规则仍然最高优先（显式禁止的命令照样拒绝）。</li><li><strong>计划模式仍然只读</strong>：想让它动手，要切 <code>/mode accept-edits</code>。</li><li>拒绝一次确认不会打开开关。</li></ul>
+<p>#### 接口</p>
+<pre data-lang="http">GET  /api/agent/permissions?sessionId=      → {permission:{allowAll, allowAllDanger, fullySilent, warning, mode}}
+POST /api/agent/permissions {sessionId, allowAll, allowAllDanger}
+POST /api/agent/approve {sessionId, id, allow, remember, allowAll, allowAllDanger}</pre>
+<p>#### 排错</p>
+<table>
+<thead><tr><th>现象</th><th>原因</th><th>处理</th></tr></thead>
+<tbody><tr><td>点了「全部同意」，下一轮还在问</td><td>打开的是另一个会话（会话级状态不共享）</td><td>看顶栏是否显示「✅ 已全部同意」；或在当前会话再点一次</td></tr><tr><td>全部同意后仍在问某条命令</td><td>命中了高危规则</td><td>这是设计；确需放行点「连高危也放行」</td></tr><tr><td>全部同意后写文件仍被拒</td><td>处于计划模式（只读）</td><td>切 <code>/mode accept-edits</code></td></tr><tr><td>刷新页面后按钮变回「全部同意」</td><td>会话已被回收（服务重启 / 会话超时）</td><td>属于预期：开关是内存态，不是持久策略</td></tr><tr><td>想让外部 CLI 也不再问</td><td>会话开关只管网页对话</td><td>在「安全设置 → Agent 权限」设全局策略</td></tr></tbody>
+</table>
+<h3>6.6 终端输出导出</h3>
+<p>右键 Tab →「导出输出…」/「导出全部终端…」，或工具条「⤓ 导出」。</p>
+<ul><li>格式：<strong>Markdown</strong>（YAML front-matter + 每终端一节代码块 + 内容指纹）/ <strong>纯文本</strong> / <strong>JSON</strong>。</li><li>落盘到 <code>exports/</code>（<code>config.exportsDir</code> 可改），文件名 <code>YYYYMMDD-HHMMSS-&lt;name&gt;.&lt;ext&gt;</code>。</li><li>同时触发浏览器下载一份；后端不可用时退化为纯前端生成。</li></ul>
+<h3>6.7 审计 / 会话</h3>
+<p>「审计 / 会话」页三个页签：</p>
+<table>
+<thead><tr><th>页签</th><th>内容</th></tr></thead>
+<tbody><tr><td>审计日志</td><td>动作/目标/明细/操作者/来源/结果；可按动作、结果、关键词筛选，分页，导出 CSV，清理 30 天前</td></tr><tr><td>会话历史</td><td>Agent/模型/目录/起止时间/时长/退出码/输出量，可按 Agent 与关键词筛选</td></tr><tr><td>系统状态</td><td>版本与 commit、运行时长、数据库（schema 版本 / 体积 / 表计数）、就绪检查明细</td></tr></tbody>
+</table>
+<h3>6.4 首次引导</h3>
+<p>新访客会看到三步引导（选目录 → 绑定 → 开终端），可「去配置网关」或关闭；关闭后不再出现。</p>
+<hr />
+<h2>7. 网关接口</h2>
+<table>
+<thead><tr><th>入口</th><th>路径</th></tr></thead>
+<tbody><tr><td>OpenAI chat</td><td><code>/v1/chat/completions</code></td></tr><tr><td>OpenAI Responses</td><td><code>/v1/responses</code></td></tr><tr><td>Anthropic</td><td><code>/v1/messages</code></td></tr><tr><td>Gemini 原生</td><td><code>/v1beta/models/{model}:generateContent</code>、<code>:streamGenerateContent</code></td></tr><tr><td>模型列表</td><td><code>/v1/models</code>、<code>/v1beta/models</code></td></tr><tr><td>前缀兼容</td><td><code>/anthropic/v1/*</code>、<code>/openai/v1/*</code></td></tr></tbody>
+</table>
+<p>令牌可放在 <code>Authorization: Bearer</code>、<code>x-api-key</code>、<code>x-goog-api-key</code>、<code>?token=</code>、<code>?key=</code>。</p>
+<hr />
+<h2>8. 九款工具接入片段</h2>
+<blockquote>各工具配置位置不同，环境变量并非通用。以下为实测可用配置。</blockquote>
+<p><strong>Claude Code</strong> — <code>~/.claude/settings.json</code>（或 <code>CLAUDE_CONFIG_DIR</code>）</p>
+<pre data-lang="json">{ "env": {
+  "ANTHROPIC_BASE_URL": "http://127.0.0.1:8890",
+  "ANTHROPIC_AUTH_TOKEN": "fusion-local",
+  "ANTHROPIC_MODEL": "deepseek-v4-flash",
+  "ANTHROPIC_DEFAULT_SONNET_MODEL": "deepseek-v4-flash",
+  "ANTHROPIC_DEFAULT_OPUS_MODEL": "deepseek-v4-flash",
+  "ANTHROPIC_DEFAULT_HAIKU_MODEL": "deepseek-v4-flash"
+} }</pre>
+<p><strong>Codex</strong> — <code>~/.codex/config.toml</code></p>
+<pre data-lang="toml">model = "deepseek-v4-flash"
+model_provider = "fusion"
+[model_providers.fusion]
+name = "FusionAgent Gateway"
+base_url = "http://127.0.0.1:8890/v1"
+wire_api = "responses"
+env_key = "OPENAI_API_KEY"</pre>
+<p><strong>Gemini CLI</strong> — 环境变量 <code>GEMINI_API_KEY=fusion-local</code>、<code>GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8890</code>； <code>~/.gemini/settings.json</code>：<code>{"security":{"auth":{"selectedType":"gemini-api-key"}}}</code>；首次需 <code>--skip-trust</code>。</p>
+<p><strong>Pi</strong> — <code>~/.pi/agent/models.json</code> 增加 fusion provider（<code>api: openai-completions</code>），运行时 <code>--provider fusion</code>。</p>
+<p><strong>Kimi Code</strong> — <code>~/.kimi-code/config.toml</code> 增加 <code>[providers.fusion]</code>（type=openai、base_url、api_key）与 <code>[models.fusion]</code>。</p>
+<p><strong>Hermes</strong> — <code>%LOCALAPPDATA%\hermes\config.yaml</code> 的 <code>model:</code> 段设 <code>provider: custom</code>、<code>base_url</code>、<code>api_key</code>、<code>api_mode: chat_completions</code>；面板参数需 <code>--tui</code>。</p>
+<p><strong>DeepSeek Harness (dsh)</strong> — <code>DEEPSEEK_BASE_URL=http://127.0.0.1:8890/anthropic</code>、<code>ANTHROPIC_AUTH_TOKEN=fusion-local</code>；<code>dsh --profile headless "&lt;任务&gt;"</code>。面板内置参数为 <code>--profile web --no-open --port 0</code>。</p>
+<p><strong>OpenCode</strong> — <code>~/.config/opencode/opencode.json</code> 增加 fusion provider（<code>@ai-sdk/openai-compatible</code>），<code>"model": "fusion/deepseek-v4-flash"</code>。</p>
+<p><strong>OpenClaw</strong> — <code>~/.openclaw/openclaw.json</code> 增加 fusion provider 与 <code>agents.defaults.model.primary</code>；运行 <code>openclaw agent --local --message "..."</code>。</p>
+<hr />
+<h2>9. 平台差异</h2>
+<ul><li><strong>Windows</strong>：默认 <code>cmd.exe</code>；<code>.cmd/.bat</code> 垫片经 <code>cmd.exe /c</code> 启动。</li><li><strong>Linux/macOS</strong>：默认 <code>/bin/bash</code>；需 <code>/dev/ptmx</code>。</li><li>WSL 中 <code>exec.LookPath</code> 能找到 Windows <code>cmd.exe</code>，<strong>平台判定必须用 <code>runtime.GOOS</code></strong>。</li></ul>
+<hr />
+<h2>10. 反向代理（可选）</h2>
+<pre data-lang="nginx">server {
+    listen 80;
+    server_name fusion.example.com;
+    location / {
+        proxy_pass http://127.0.0.1:8890;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
+}</pre>
+<p>终端依赖 WebSocket（须转发 Upgrade）；网关流式必须关闭缓冲。</p>
+<hr />
+<h2>11. 安全</h2>
+<ul><li>默认仅 <code>127.0.0.1:8890</code>；局域网请显式改 <code>listen</code> 并配合反代鉴权。</li><li>面板无登录体系，<strong>不要直接暴露公网</strong>。</li><li><code>/v1/*</code> 建议保持 <code>token</code> 非空。</li><li>终端可执行本机任意命令，属高权限能力。</li><li>API Key 明文存 <code>config.json</code>，Linux 建议 <code>chmod 600</code>。</li></ul>
+<hr />
+<h2>12. 常见问题</h2>
+<table>
+<thead><tr><th>现象</th><th>处理</th></tr></thead>
+<tbody><tr><td>打开终端提示「创建伪终端失败」</td><td>Windows 需 10 1809+；Linux 检查 <code>/dev/ptmx</code></td></tr><tr><td>提示「未找到命令 xxx」</td><td>Agent 未装或不在 PATH；到「Agent 管理」检测</td></tr><tr><td>想跑普通命令但只有 Agent</td><td>绑定区选「💻 纯 Shell」</td></tr><tr><td><code>Ctrl+T</code> 没反应</td><td>确认版本为 v1.4+（已修复终端内快捷键）</td></tr><tr><td>重连一直转圈</td><td>状态条可点「立即重试」；检查服务是否存活</td></tr><tr><td>网关 401</td><td>未带令牌；支持 Bearer / x-api-key / x-goog-api-key / ?token / ?key</td></tr><tr><td>网关 403 <code>Request not allowed</code></td><td>上游鉴权方式不符：把 <code>authStyle</code> 改为 <code>bearer</code> 或 <code>both</code></td></tr><tr><td>模型 404</td><td><code>models</code> 填上游真实模型；仅一个时会自动映射</td></tr><tr><td>Codex 报 503 且指向别的端口</td><td>改 <code>~/.codex/config.toml</code> 的 <code>base_url</code>，<code>wire_api="responses"</code></td></tr><tr><td>Gemini <code>Invalid model format</code></td><td>该版本走原生协议，需经面板 <code>/v1beta</code> 桥接；<strong>确认是从面板启动</strong>（不要手工在外部终端跑），并检查 <code>GOOGLE_GEMINI_BASE_URL</code> 是否被系统里别家网关占用</td></tr><tr><td>Gemini 报 <code>Expected "providerId:apiModelId"</code></td><td>这是<strong>外部网关</strong>（常见 Cherry 的 23333）的错误，说明 Gemini 没走本面板。从面板打开终端即可（面板会覆盖该变量）；旧版本请升级</td></tr><tr><td>Gemini 横幅模型名不是配置的模型</td><td>确认提供方为 <code>enabled=true</code> 且只有一个模型（会自动映射）；v1.4.1+ 会先回落到实际启用的提供方再映射</td></tr><tr><td>dsh <code>HTTP_404</code></td><td>网关已支持 <code>/anthropic</code> 前缀；确认版本</td></tr><tr><td>无法确认是否走网关</td><td>看「网关调用统计」或 <code>GET /api/gateway/stats</code></td></tr><tr><td>E2E 报端口拒绝</td><td>先启动服务；或 <code>SKIP_E2E=1</code></td></tr><tr><td>E2E 报找不到浏览器</td><td><code>cd web &amp;&amp; npx playwright install chromium</code></td></tr><tr><td>右侧预览下载不了/点文件没反应</td><td>确认版本 v3.0.0+；<code>GET /api/file/list?dir=&lt;目录&gt;</code> 是否返回 <code>items</code>。403 说明开了 <code>filePreview.restrictToBindings</code> 而该目录不在白名单</td></tr><tr><td>右侧预览提示「不在面板可访问的目录内」</td><td>把 <code>config/config.json</code> 的 <code>filePreview.restrictToBindings</code> 改为 <code>false</code>（本机个人使用时本就该关），或先在左侧目录树里选中该目录</td></tr><tr><td>xlsx / docx 预览报「不是有效的 Office 文件」</td><td>文件被加密、损坏，或后缀名与实际格式不符（如 <code>.xls</code> 改名成 <code>.xlsx</code>）。用外部应用打开确认；<code>.xls/.doc</code> 不支持内置预览属预期</td></tr><tr><td>xlsx 里的文字显示成数字/空白</td><td>该单元格是公式且文件里没有缓存结果（Excel 未保存计算结果）。用外部应用打开一次并保存即可</td></tr><tr><td>表格显示「已截断」</td><td>单表上限 200 行 × 40 列；需要看全量请用「外部打开」</td></tr><tr><td>中文文本显示成方块</td><td>文件不是 UTF-8（常见 GBK）。面板会标注「非 UTF-8」；用外部打开并选择 GBK 编码</td></tr><tr><td>图片预览是破图</td><td>只支持 png/jpg/jpeg/gif/webp/bmp/ico；<code>.svg</code> 按源码显示（安全考虑，不作图渲染）</td></tr><tr><td><strong>Agent 一问就报「模型不存在」，但界面看不出问题</strong></td><td>历史上跑 E2E 会把测试桩模型（<code>e2e-stub-model</code>）写进面板绑定与 <code>~/.config/opencode</code>、<code>~/.openclaw</code>、<code>~/.pi</code>、<code>~/.kimi-code</code>。执行 <code>node scripts/fix-stub-residue.mjs</code> 清理（先 <code>--check</code> 只检测）；面板侧会把绑定清空，回落到「默认启用提供方的首个模型」</td></tr><tr><td>某 Agent 的模型选择是空的</td><td>这是正常默认值：留空 = 用默认启用提供方的首个模型（见 <code>/api/agents/{id}/launch-env</code> 的优先级：查询参数 &gt; Agent 绑定 &gt; 默认提供方首个模型）</td></tr></tbody>
+</table>
+<hr />
+<h2>13. 卸载</h2>
+<p>停止进程后删除部署目录即可（配置同时移除）。</p>
+<hr />
+<p>*文档结束*</p>
+</div>
+</body>
+</html>
