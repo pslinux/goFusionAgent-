@@ -1,6 +1,6 @@
 # 🧩 FusionAgent · 融合Agent
 
-> `DOC-ID: DOC-006` · `VER-4.1.1` · `FP-ceb88c` · `2026-11-29`
+> `DOC-ID: DOC-006` · `VER-4.1.1` · `FP-45a298` · `2026-11-29`
 
 **One panel for every AI coding agent.** A self-hosted control plane that unifies Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, Pi, OpenClaw, Hermes, MiniMax Code, Kimi Code and DeepSeek Harness behind a single web UI — plus a built-in agent that needs no installation at all.
 
@@ -51,6 +51,13 @@
 ---
 
 ## 🚀 快速开始
+
+### 0. 获取代码
+
+```bash
+git clone https://github.com/pslinux/goFusionAgent-.git
+cd goFusionAgent-
+```
 
 ### 1. 构建
 
