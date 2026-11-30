@@ -260,14 +260,16 @@ func (s *Session) ExportMarkdown() string {
 	for _, m := range s.Messages {
 		switch m.Role {
 		case "user":
-			sb.WriteString("## 🧑 用户\n\n")
+			// 导出 Markdown 的标题不用 emoji：这份文件会被贴进 issue、PR、文档，
+			// 彩色图标在别人的渲染器里可能变成「豆腐块」，纯文字最稳。
+			sb.WriteString("## 用户\n\n")
 			sb.WriteString(m.Content)
 			if len(m.Images) > 0 {
 				fmt.Fprintf(&sb, "\n\n（含 %d 张图片）", len(m.Images))
 			}
 			sb.WriteString("\n\n")
 		case "assistant":
-			sb.WriteString("## 🤖 助手\n\n")
+			sb.WriteString("## 助手\n\n")
 			if m.Content != "" {
 				sb.WriteString(m.Content + "\n\n")
 			}
@@ -275,7 +277,7 @@ func (s *Session) ExportMarkdown() string {
 				fmt.Fprintf(&sb, "> 调用工具 `%s`：`%s`\n\n", tc.Name, oneLine(tc.Args, 300))
 			}
 		case "tool":
-			fmt.Fprintf(&sb, "### ⚙ 工具结果 `%s`\n\n```\n%s\n```\n\n", m.Name, trimOutput(m.Content, 4000))
+			fmt.Fprintf(&sb, "### 工具结果 `%s`\n\n```\n%s\n```\n\n", m.Name, trimOutput(m.Content, 4000))
 		}
 	}
 	return sb.String()

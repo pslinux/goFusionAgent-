@@ -585,7 +585,10 @@ func (c *CLI) repl() error {
 
 func (c *CLI) printHeader() {
 	model := c.Session.Model
-	fmt.Fprintf(c.Out, "\n🫧 Fusion Agent · 已吸收 Antigravity CLI 1.5.10 能力（无需 Google 登录）\n")
+	// 横幅不用 emoji：这是 CLI 的第一眼观感，要和面板的单色线性图标风格一致。
+	// 用「终端里常见的安全字符」而不是 svg（CLI 无法渲染 svg）：
+	//   ▸ 是 Unicode 几何形状（U+25B8），不是彩色 emoji，任何等宽字体都能显示。
+	fmt.Fprintf(c.Out, "\n▸ Fusion Agent · 已吸收 Antigravity CLI 1.5.10 能力（无需 Google 登录）\n")
 	fmt.Fprintf(c.Out, "   模型 %s · 模式 %s · 目录 %s\n", model, c.Runtime.Settings.Mode, c.Runtime.WorkDir)
 	if c.Session.Len() > 0 {
 		fmt.Fprintf(c.Out, "   已续接会话 %s（%s，%d 条消息）\n", c.Session.ID, c.Session.Title, c.Session.Len())
@@ -593,7 +596,7 @@ func (c *CLI) printHeader() {
 		fmt.Fprintf(c.Out, "   会话 %s\n", c.Session.ID)
 	}
 	if len(c.Runtime.Settings.Providers) == 0 {
-		fmt.Fprintf(c.Out, "   ⚠️  还没有配置模型提供方：/config 查看\n")
+		fmt.Fprintf(c.Out, "   ! 还没有配置模型提供方：/config 查看\n")
 		if c.Runtime.Settings.PanelError != "" {
 			fmt.Fprintf(c.Out, "      面板网关拉取失败：%s\n", c.Runtime.Settings.PanelError)
 			fmt.Fprintf(c.Out, "      在面板终端里运行会自动注入令牌；手工运行请设 FUSION_TOKEN。\n")
@@ -610,7 +613,21 @@ func (c *CLI) printFooter() {
 
 func (c *CLI) printPrompt() {
 	mode := c.Runtime.Settings.Mode
-	mark := map[Mode]string{ModeDefault: "›", ModeAcceptEdits: "±›", ModeAuto: "⚡›", ModePlan: "📋›", ModeYolo: "🔥›"}[mode]
+	// 模式标记只用几何字符（不是彩色 emoji）：
+	//   ›   默认（每次改动确认）
+	//   ±›  接受编辑
+	//   »›  自动
+	//   ?›  计划（只读）
+	//   !›  完全放行
+	// 为什么不用 ⚡📋🔥：它们是彩色 emoji，在部分终端里宽度不定，
+	// 会让提示符左右跳；且与面板的单色风格不一致。
+	mark := map[Mode]string{
+		ModeDefault:     "›",
+		ModeAcceptEdits: "±›",
+		ModeAuto:        "»›",
+		ModePlan:        "?›",
+		ModeYolo:        "!›",
+	}[mode]
 	if mark == "" {
 		mark = "›"
 	}

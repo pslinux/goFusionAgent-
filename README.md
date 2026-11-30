@@ -1,6 +1,6 @@
-# 🧩 FusionAgent · 融合Agent
+# FusionAgent · 融合Agent
 
-> `DOC-ID: DOC-006` · `VER-4.1.1` · `FP-45a298` · `2026-11-29`
+> `DOC-ID: DOC-006` · `VER-4.1.1` · `FP-496e9f` · `2026-11-29`
 
 **One panel for every AI coding agent.** A self-hosted control plane that unifies Claude Code, Codex, Gemini CLI, Grok Build, OpenCode, Pi, OpenClaw, Hermes, MiniMax Code, Kimi Code and DeepSeek Harness behind a single web UI — plus a built-in agent that needs no installation at all.
 
@@ -12,7 +12,7 @@
 
 ---
 
-## ✨ 核心特性
+## 核心特性
 
 ### 统一面板
 - 13 个外部 Agent 条目一键接管：版本探测、来源识别（mise / npm / winget / scoop / brew）、一键升级、一键修复、逐项诊断（`ok / degraded / broken`）。
@@ -50,7 +50,7 @@
 
 ---
 
-## 🚀 快速开始
+## 快速开始
 
 ### 0. 获取代码
 
@@ -126,17 +126,17 @@ go build -o fusionagent ./cmd/server
 
 ---
 
-## 🖥 使用流程
+## 使用流程
 
 1. 左侧选择目录 → 绑定区选 **Agent** 与 **模型** → 「绑定」。
-2. 点「▶ 在此打开终端」；需要普通命令行时选「💻 纯 Shell」。
+2. 点「▶ 在此打开终端」；需要普通命令行时选「纯 Shell」。
 3. Tab：双击重命名、右键导出输出、`Ctrl+T` 新建、`Ctrl+W` 关闭。
 4. 「Agent 对话」页：右上切换模式与模型；权限确认卡片可选「允许一次 / 本次会话都允许 / 拒绝」。
 5. 「设置」：Agent 管理、模型网关、安全设置、审计与会话。
 
 ---
 
-## 🔐 安全默认值
+## 安全默认值
 
 - 默认监听 `127.0.0.1:8890`，不对外暴露。
 - 网关令牌 `fusion-local`（可改）；支持 `Bearer` / `x-api-key` / `x-goog-api-key` / `?token` / `?key`。
@@ -148,7 +148,7 @@ go build -o fusionagent ./cmd/server
 
 ---
 
-## 📁 目录结构
+## 目录结构
 
 ```
 fusionagent/
@@ -170,7 +170,7 @@ fusionagent/
 
 ---
 
-## 🧪 测试
+## 测试
 
 ```bash
 go test ./...             # Go 单元 / 集成
@@ -194,7 +194,7 @@ SKIP_E2E=1 test.bat       # 跳过需要运行服务的 E2E
 
 ---
 
-## 📚 文档
+## 文档
 
 | 文档 | 说明 |
 | :--- | :--- |
@@ -211,7 +211,7 @@ SKIP_E2E=1 test.bat       # 跳过需要运行服务的 E2E
 
 ---
 
-## 🔧 技术栈
+## 技术栈
 
 - **后端**：Go、gorilla/websocket、go-pty、modernc.org/sqlite（纯 Go）、golang.org/x/crypto
 - **前端**：Vue 3 + Vite + xterm.js；Vitest + jsdom；Playwright E2E
@@ -219,10 +219,10 @@ SKIP_E2E=1 test.bat       # 跳过需要运行服务的 E2E
 
 ---
 
-## 🤝 贡献
+## 贡献
 
 见 [CONTRIBUTING.md](CONTRIBUTING.md)。提交前请至少跑通 `go test ./...` 与 `cd web && npm test`。
 
-## 📄 License
+## License
 
 [MIT](LICENSE)

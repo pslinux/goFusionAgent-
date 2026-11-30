@@ -515,7 +515,9 @@ func TestExport(t *testing.T) {
 	s.Append(Message{Role: "assistant", Content: "做完了", ToolCalls: []ToolCall{{Name: "write_file", Args: `{"path":"x"}`}}})
 	s.Append(Message{Role: "tool", Name: "write_file", Content: "已写入"})
 	md := s.ExportMarkdown()
-	for _, want := range []string{"# ", "会话：", "模型：", "🧑 用户", "🤖 助手", "⚙ 工具结果", "已写入"} {
+	// v4.1.5：导出 Markdown 的标题去掉了 emoji（彩色图标在别人的渲染器里
+// 可能变豆腐块），这里同步断言新的纯文本标题。
+	for _, want := range []string{"# ", "会话：", "模型：", "## 用户", "## 助手", "### 工具结果", "已写入"} {
 		if !strings.Contains(md, want) {
 			t.Fatalf("导出缺少 %q\n%s", want, md)
 		}
