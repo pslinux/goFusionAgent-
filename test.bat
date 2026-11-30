@@ -133,6 +133,9 @@ if "%SKIP_E2E%"=="1" (
   REM Preview font size (v4.1.4): measures computed font-size of body + every heading level.
   node e2e\preview-fontsize.mjs
   if errorlevel 1 set fail=1
+  REM Icon consistency (v4.1.5): walks every view and asserts no colored emoji remains.
+  node e2e\icons-consistency.mjs
+  if errorlevel 1 set fail=1
   REM Terminal path links (v4.1.3): prints a real path into the buffer, clicks it,
   REM then asserts the open-mode menu (dock / float / external) appears.
   node e2e\terminal-paths.mjs

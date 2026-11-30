@@ -2,13 +2,13 @@
   <div class="page scroll">
     <div class="page-head">
       <div>
-        <h2>🤖 Agent 工具管理</h2>
+        <h2>Agent 工具管理</h2>
         <p class="desc">
           管理已整合的 AI 编程代理。内置 {{ builtinCount }} 款（含面板自带、无需安装的 <b>Fusion Agent</b>）。
           「检测」查命令是否可用，「升级」按包管理器更新到最新版，「修复」在 Agent 不可用时自动校准模型、重写配置，必要时升级。
         </p>
         <p class="desc tip">
-          💡 若某个工具「没用上面板配置的模型」或「一直要求登录」，通常是它<b>自带的配置文件覆盖了面板注入</b>
+          <Icon name="info" :size="13" /> 若某个工具「没用上面板配置的模型」或「一直要求登录」，通常是它<b>自带的配置文件覆盖了面板注入</b>
           （Claude Code 的 <code>~/.claude/settings.json</code>、OpenCode 的 <code>opencode.json</code> 等）。
           点 <b>修复</b> 会一次性处理这些问题；点 <b>配置</b> 可查看将要写入的原文。
         </p>
@@ -21,7 +21,7 @@
           {{ versioning ? '检查更新…' : '检查更新' }}
         </button>
         <button class="btn ghost" title="从 VS Code / CodeBuddy / Claude / Gemini 等导入技能" @click="openSkillImport">
-          📥 导入技能
+          <Icon name="download" :size="13" /> 导入技能
         </button>
         <button class="btn" @click="resetForm">＋ 新增 Agent</button>
       </div>
@@ -60,7 +60,7 @@
           </thead>
           <tbody>
             <tr v-for="a in filtered" :key="a.id" :class="{ editing: form.id === a.id && editing }">
-              <td class="ico">{{ a.icon }}</td>
+              <td class="ico"><Icon :name="agentIconName(a.id)" :size="14" /></td>
               <td>
                 <div class="name">
                   {{ a.name }}
@@ -89,7 +89,7 @@
                 <button class="btn ghost sm" @click="diagnose(a)" title="逐项体检：命令/版本/配置/网关/模型/实测">诊断</button>
                 <button class="btn sm repair-btn" :disabled="repairing[a.id]"
                         @click="repair(a)" title="自动修复：校准模型 → 重写配置 → 必要时升级 → 复测">
-                  {{ repairing[a.id] ? '修复中…' : '🔧 修复' }}
+                  {{ repairing[a.id] ? '修复中…' : '修复' }}
                 </button>
                 <button class="btn sm upd-btn" :disabled="upgrading[a.id] || !canUpgrade(a)"
                         :title="upgradeTip(a)" @click="upgrade(a)">
@@ -123,7 +123,7 @@
           <span v-if="editing" class="hint" title="内置/已存在的 Agent 不允许改 ID，避免目录绑定失效">不可改</span>
           <span v-else-if="!form.id && form.name" class="hint">将生成：{{ slugify(form.name) }}</span>
         </label>
-        <label class="row"><span>图标</span><input v-model="form.icon" style="width:70px" placeholder="🧠" /></label>
+        <label class="row"><span>图标</span><input v-model="form.icon" style="width:70px" placeholder="图标名（可选）" /></label>
         <label class="row"><span>启动命令</span><input v-model="form.command" placeholder="claude 或 C:\path\claude.exe" /></label>
         <label class="row wide"><span>默认参数</span><input v-model="form.args" placeholder="--dangerously-skip-permissions" /></label>
         <label class="row"><span>默认模型</span><input v-model="form.model" placeholder="claude-sonnet-4-20250514" /></label>
@@ -144,7 +144,7 @@
            规则的真实归属是「这个 Agent 的行为约束」，用户改 Agent 时最该看见它。 -->
       <div class="rules-block">
         <div class="rb-head">
-          <span>📋 提示词规则（与当前 Agent 关联）</span>
+          <span><Icon name="file-text" :size="13" /> 提示词规则（与当前 Agent 关联）</span>
           <span class="dim">对所有对话生效；内置 Agent 直接进系统提示，外部 CLI 写入其约定文件</span>
           <button class="btn ghost sm" style="margin-left:auto" @click="openRulesFromAgent">在弹窗中编辑</button>
         </div>
@@ -179,7 +179,7 @@
     <div v-if="dlg.open" class="mask" @click.self="closeDlg">
       <div class="dlg wide">
         <div class="dlg-head">
-          <span>{{ dlg.agent ? dlg.agent.icon + ' ' + dlg.agent.name : '' }} · {{ dlg.mode === 'diag' ? '诊断结果' : '修复结果' }}</span>
+          <span v-if="dlg.agent" class="dlg-title"><Icon :name="agentIconName(dlg.agent.id)" :size="14" /> {{ dlg.agent.name }} · {{ dlg.mode === 'diag' ? '诊断结果' : '修复结果' }}</span>
           <span v-if="dlg.report" class="verdict" :class="dlg.report.verdict">{{ verdictText(dlg.report.verdict) }}</span>
           <button class="dlg-x" @click="closeDlg">×</button>
         </div>
@@ -227,7 +227,7 @@
           <button class="btn ghost" @click="closeDlg">关闭</button>
           <button v-if="dlg.mode === 'diag'" class="btn" :disabled="repairing[dlg.agent?.id]"
                   @click="repair(dlg.agent)">
-            {{ repairing[dlg.agent?.id] ? '修复中…' : '🔧 一键修复' }}
+            {{ repairing[dlg.agent?.id] ? '修复中…' : '一键修复' }}
           </button>
           <button v-else class="btn ghost" @click="rediagnose">重新诊断</button>
         </div>
@@ -238,7 +238,7 @@
     <div v-if="up.open" class="mask" @click.self="up.open = false">
       <div class="dlg wide">
         <div class="dlg-head">
-          <span>{{ up.agent ? up.agent.icon + ' ' + up.agent.name : '' }} · 升级结果</span>
+          <span v-if="up.agent" class="dlg-title"><Icon :name="agentIconName(up.agent.id)" :size="14" /> {{ up.agent.name }} · 升级结果</span>
           <span class="verdict" :class="up.result?.ok ? 'ok' : 'fail'">{{ up.result?.ok ? '成功' : '失败' }}</span>
           <button class="dlg-x" @click="up.open = false">×</button>
         </div>
@@ -271,7 +271,7 @@
     <div v-if="cfgModal.open" class="mask" @click.self="closeConfig">
       <div class="dlg">
         <div class="dlg-head">
-          <span>{{ cfgModal.agent ? cfgModal.agent.icon + ' ' + cfgModal.agent.name : '' }} · 接入配置</span>
+          <span v-if="cfgModal.agent" class="dlg-title"><Icon :name="agentIconName(cfgModal.agent.id)" :size="14" /> {{ cfgModal.agent.name }} · 接入配置</span>
           <button class="dlg-x" @click="closeConfig">×</button>
         </div>
         <div v-if="cfgModal.loading" class="dlg-body dim">读取中…</div>
@@ -321,6 +321,8 @@ import { toast, confirmBox } from '../ui/feedback'
 import { openSkillImport } from '../ui/skillImport'
 import { rulesDlg, loadRules, saveRules } from '../ui/rules'
 import InspectorCard from '../components/InspectorCard.vue'
+import Icon from '../components/Icon.vue'
+import { agentIconName } from '../ui/agentIcon'
 
 const agents = ref([])
 const editing = ref(false)
@@ -345,7 +347,7 @@ const defaultAgentId = ref('fusion')
 // 修复工具：某个 Agent 损坏时由它推动修复，与 defaultAgentId 互相独立
 const repairAgentId = ref('fusion')
 
-const emptyForm = { name: '', id: '', icon: '🧩', command: '', args: '', model: '', providerId: '', description: '', envText: '', builtin: false }
+const emptyForm = { name: '', id: '', icon: '', command: '', args: '', model: '', providerId: '', description: '', envText: '', builtin: false }
 const form = reactive({ ...emptyForm })
 
 // 与 Agent 关联的提示词规则（编辑区里就地改，保存 Agent 时一并落盘）
@@ -550,8 +552,8 @@ async function repair(a) {
     dlg.report = r.after
     dlg.steps = r.steps || []
     dlg.manual = r.manualSteps || []
-    if (r.fixed) toast('✅ 修复成功：' + r.summary)
-    else if (r.ok) toast('✅ ' + r.summary)
+    if (r.fixed) toast('修复成功：' + r.summary)
+    else if (r.ok) toast(r.summary)
     else toast('修复未完成：' + r.summary, 'error', 6000)
     await load()
     await check(a.id)
@@ -624,11 +626,11 @@ async function applyConfig() {
   try {
     const r = await api.writeAgentConfig(cfgModal.agent.id)
     cfgModal.ok = true
-    cfgModal.msg = '✓ 已写入 ' + (r.written || cfgModal.plan.path) + '（原文件已备份为 .bak）。请重启该工具的终端生效。'
+    cfgModal.msg = '已写入 ' + (r.written || cfgModal.plan.path) + '（原文件已备份为 .bak）。请重启该工具的终端生效。'
     toast('配置已写入，重启终端后生效')
   } catch (e) {
     cfgModal.ok = false
-    cfgModal.msg = '✕ 写入失败：' + e.message
+    cfgModal.msg = '写入失败：' + e.message
   } finally {
     cfgModal.writing = false
   }
@@ -713,7 +715,7 @@ async function save() {
   const payload = {
     name: form.name.trim(),
     id: editing.value ? form.id : (form.id.trim() || slugify(form.name)),
-    icon: form.icon || '🧩',
+    icon: form.icon || '',
     command: form.command.trim(),
     args: form.args,
     model: form.model,

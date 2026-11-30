@@ -25,11 +25,11 @@
       <!-- 全放行时的两档提醒：这是整个功能最容易误解的地方 -->
       <div v-if="form.mode === 'full'" class="hint-box" :class="form.allowDestructive ? 'ok' : 'warn'">
         <template v-if="form.allowDestructive">
-          ✅ 已完全静默：连 <code>rm -rf /</code>、<code>format</code> 这类高危命令也不再确认。
+          <Icon name="check" :size="12" /> 已完全静默：连 <code>rm -rf /</code>、<code>format</code> 这类高危命令也不再确认。
           只建议在可以随时回滚的目录里使用。
         </template>
         <template v-else>
-          ⚠️ 还有一类会问你：<b>高危命令</b>（<code>rm -rf /</code>、<code>format C:</code>、
+          <Icon name="warning" :size="12" /> 还有一类会问你：<b>高危命令</b>（<code>rm -rf /</code>、<code>format C:</code>、
           <code>curl … | sh</code>）。
           这是刻意的安全边界——自动化可以快，但不能在无人知晓的情况下擦盘。
           确实要连它一起放行，打开下面「连高危命令也放行」。
@@ -99,6 +99,7 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { api } from '../api'
 import { toast } from '../ui/feedback'
+import Icon from './Icon.vue'
 
 // 「默认 Agent 权限」设置面板。
 //

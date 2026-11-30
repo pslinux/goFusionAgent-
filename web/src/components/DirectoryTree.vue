@@ -579,7 +579,8 @@ async function confirmAddWs() {
   const ws = {
     path: p,
     name: addWsName.value.trim() || basename(p) || p,
-    icon: '📁'
+    // 存的不是 emoji 而是「图标名」：渲染处统一走 <Icon name="folder">
+    icon: 'folder'
   }
   workspaces.value = [...workspaces.value, ws]
   saveWorkspaces()
@@ -632,7 +633,7 @@ function ensureInitialWorkspace() {
   if (workspaces.value.length) return
   const dir = state.currentDir || state.cwd
   if (!dir) return
-  const ws = { path: dir, name: basename(dir) || dir, icon: '📁' }
+  const ws = { path: dir, name: basename(dir) || dir, icon: 'folder' }
   workspaces.value = [ws]
   currentWorkspace.value = ws
   saveWorkspaces()

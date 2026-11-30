@@ -3,7 +3,7 @@
     <div v-if="open" class="pf-mask">
       <div class="pf-win" :style="{ left: pos.x + 'px', top: pos.y + 'px', width: size.w + 'px', height: size.h + 'px' }">
         <div class="pf-head" @mousedown.prevent="startDrag">
-          <span class="pf-ico">📄</span>
+          <span class="pf-ico"><Icon name="file-text" :size="14" /></span>
           <span class="pf-title" :title="file?.path || ''">{{ file ? file.name : '（未选择文件）' }}</span>
           <button class="pf-btn" title="在侧边栏打开（关闭浮窗）" data-testid="pf-dock"
                   @mousedown.stop @click="$emit('dock')">⇲ 回到侧栏</button>
@@ -34,6 +34,7 @@
 import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { state } from '../store'
 import FilePreview from './FilePreview.vue'
+import Icon from './Icon.vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false }

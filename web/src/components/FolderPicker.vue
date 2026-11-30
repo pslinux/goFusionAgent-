@@ -9,7 +9,7 @@
 
       <!-- 工具条：上级 / 刷新 / 路径 / 新建文件夹 -->
       <div class="fd-tools">
-        <button class="fd-tbtn" title="上级目录" :disabled="!canGoUp" @click="goUp">⬆</button>
+        <button class="fd-tbtn" title="上级目录" :disabled="!canGoUp" @click="goUp"><Icon name="arrow-up" :size="14" /></button>
         <button class="fd-tbtn" title="刷新" :disabled="loading" @click="load(cur)">{{ loading ? '…' : '↻' }}</button>
         <button class="fd-tbtn" title="新建文件夹" @click="startMkdir" :disabled="mkdirMode">＋ 新建文件夹</button>
         <input ref="pathEl" v-model="pathInput" class="fd-path" spellcheck="false"
@@ -43,7 +43,7 @@
                  :class="{ on: d.path === selected, parent: d.isParent }"
                  :title="d.path"
                  @click="pick(d)" @dblclick="enter(d)">
-              <span class="fd-ico">{{ d.isParent ? '↩' : '📁' }}</span>
+              <span class="fd-ico"><Icon :name="d.isParent ? 'arrow-up' : 'folder'" :size="14" /></span>
               <span class="fd-name">{{ d.name }}</span>
             </div>
             <div v-if="!dirs.length" class="fd-hint">此目录下没有子文件夹</div>
@@ -82,6 +82,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../api'
+import Icon from './Icon.vue'
 
 const props = defineProps({
   title: { type: String, default: '选择文件夹' },

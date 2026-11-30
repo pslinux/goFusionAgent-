@@ -2,7 +2,7 @@
   <div class="page scroll">
     <div class="page-head">
       <div>
-        <h2>🌐 模型网关</h2>
+        <h2>模型网关</h2>
         <p class="desc">
           统一承接四类协议入口（OpenAI chat / Responses、Anthropic messages、Gemini 原生），按模型名自动路由到对应提供方。
         </p>
@@ -44,7 +44,7 @@
       </div>
 
       <div v-if="enabledCount === 0" class="notice warn">
-        ⚠ 当前没有启用的提供方，所有 Agent 的模型请求都会失败。请到「提供方」页启用至少一个并填写 API Key。
+        <Icon name="warning" :size="13" /> 当前没有启用的提供方，所有 Agent 的模型请求都会失败。请到「提供方」页启用至少一个并填写 API Key。
       </div>
 
       <div class="card">
@@ -159,7 +159,7 @@
             <span class="chip proto" :class="p.protocol">{{ p.protocol || 'openai' }}</span>
             <span class="chip auth">{{ p.authStyle || 'auto' }}</span>
             <span class="chip key" :class="{ ok: p.hasKey || p.apiKey }">
-              {{ (p.hasKey || p.apiKey) ? '🔑 已配置' : '⚠ 缺 Key' }}
+              {{ (p.hasKey || p.apiKey) ? '已配置' : '缺 Key' }}
             </span>
             <span class="spacer"></span>
             <button class="btn ghost sm" @click="testOne(p)">测试</button>
@@ -216,7 +216,7 @@
             <thead><tr><th>Agent</th><th>提供方</th><th>模型</th><th>启动命令</th></tr></thead>
             <tbody>
               <tr v-for="a in agentRows" :key="a.id">
-                <td class="nowrap">{{ a.icon }} {{ a.name }}</td>
+                <td class="nowrap ag-name"><Icon :name="agentIconName(a.id)" :size="13" /> {{ a.name }}</td>
                 <td>
                   <select v-model="a.providerId">
                     <option value="">（不指定）</option>
@@ -239,7 +239,7 @@
           <span>连通性自检</span>
           <span class="dim">对每个启用的提供方做一次真实最小外呼</span>
           <button class="btn" style="margin-left:auto" :disabled="testing" @click="testAll">
-            {{ testing ? '检测中…' : '🩺 全部连通性自检' }}
+            {{ testing ? '检测中…' : '全部连通性自检' }}
           </button>
         </div>
         <div v-if="!tests.length" class="empty-hint">点击右上角按钮开始检测；会逐个验证 Key、地址与协议是否可用。</div>
@@ -267,6 +267,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { api } from '../api'
 import { state } from '../store'
 import { toast, confirmBox } from '../ui/feedback'
+import Icon from '../components/Icon.vue'
+import { agentIconName } from '../ui/agentIcon'
 
 const mode = ref('unified')
 const defaultId = ref('')

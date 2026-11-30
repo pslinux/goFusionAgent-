@@ -7,7 +7,7 @@
         <button class="icon-btn" title="新建会话" @click="newSession">＋</button>
         <button class="icon-btn" :class="{ on: selectMode }"
                 :title="selectMode ? '退出批量选择' : '批量选择（可多选后一次删除）'"
-                @click="toggleSelectMode">☑</button>
+                @click="toggleSelectMode"><Icon name="check" :size="12" /></button>
         <button class="icon-btn" :title="sideCollapsed ? '展开' : '收起'" @click="sideCollapsed = !sideCollapsed">
           {{ sideCollapsed ? '»' : '«' }}
         </button>
@@ -27,7 +27,7 @@
             <span>{{ shortTime(s.updatedAt) }}</span>
             <span v-if="s.parentId" class="forkmark" title="从其它会话分叉">⑂</span>
           </div>
-          <button v-if="!selectMode" class="si-del" title="删除该会话" @click.stop="removeSession(s)">✕</button>
+          <button v-if="!selectMode" class="si-del" title="删除该会话" @click.stop="removeSession(s)"><Icon name="close" :size="12" /></button>
         </div>
         <div v-if="!sessions.length" class="side-empty">还没有会话<br />点 ＋ 开始</div>
       </div>
@@ -50,7 +50,7 @@
       </div>
       <header class="chat-head">
         <div class="ch-left">
-          <span class="ch-ico">🫧</span>
+          <span class="ch-ico"><Icon name="terminal" :size="15" /></span>
           <div class="ch-title">
             <b>{{ title || 'Fusion Agent' }}</b>
             <span class="ch-sub">
@@ -75,7 +75,7 @@
                     ? '思考流已开启：回答时实时展开模型思考。点此关闭（仍会归档）'
                     : '思考流已关闭：思考仍会归档，可展开查看。点此实时显示'"
                   @click="toggleThinking">
-            {{ showThinking ? '💭 思考流·开' : '💭 思考流' }}
+            {{ showThinking ? '思考流·开' : '思考流' }}
           </button>
           <input v-model.trim="compactAt" class="compact-at" data-testid="compact-at"
                  placeholder="压缩点 如 800K / 80%"
@@ -96,7 +96,7 @@
                     ? '已全部同意（本会话）：常规操作不再询问。点此恢复逐个确认'
                     : '全部同意：本会话不再逐个询问常规操作（高危命令仍会问）'"
                   @click="toggleAllowAll()">
-            {{ perm.allowAll ? '✅ 已全部同意' : '⚡ 全部同意' }}
+            {{ perm.allowAll ? '已全部同意' : '全部同意' }}
           </button>
           <button v-if="perm.allowAll && !perm.fullySilent" class="btn sm danger-text"
                   data-testid="perm-allowall-danger"
@@ -110,7 +110,7 @@
       <div v-if="steps.total > 0 && !steps.allDone" class="stepbar" data-testid="stepbar">
         <button class="sb-toggle" :title="stepsExpanded ? '收起步骤清单' : '展开步骤清单'"
                 @click="stepsExpanded = !stepsExpanded">
-          {{ stepsExpanded ? '▾' : '▸' }} ☑ {{ steps.label || `${steps.done}/${steps.total} steps` }}
+          <span class="chev" :class="{ open: stepsExpanded }"><Icon name="chevron-right" :size="11" /></span> {{ steps.label || `${steps.done}/${steps.total} steps` }}
         </button>
         <div class="sb-track" :title="`${steps.done}/${steps.total} 已完成`">
           <div class="sb-fill" :style="{ width: pct(steps.done, steps.total) }"></div>
@@ -154,7 +154,7 @@
             <div v-if="m.role === 'user'" class="user-text">{{ m.content }}</div>
             <div v-else-if="m.role === 'tool'" class="tool-result">
               <div class="tr-head">
-                <span class="tr-name">⚙ {{ m.name || 'tool' }}</span>
+                <span class="tr-name"><Icon name="settings" :size="12" /> {{ m.name || 'tool' }}</span>
                 <button class="tr-toggle" @click="toggleTool(idx)">
                   {{ openTools[idx] ? '收起' : '展开' }}
                 </button>
@@ -170,7 +170,7 @@
               </div>
               <MarkdownMessage v-if="m.content" :text="m.content" />
               <div v-for="(c, ci) in (m.toolCalls || [])" :key="ci" class="toolcall">
-                <span class="tc-name">⚙ {{ c.name }}</span>
+                <span class="tc-name"><Icon name="settings" :size="12" /> {{ c.name }}</span>
                 <code class="tc-args">{{ shortArgs(c.args) }}</code>
               </div>
             </template>
@@ -179,7 +179,7 @@
 
         <!-- 流式中的当前回复 -->
         <div v-if="streaming" class="msg role-assistant">
-          <div class="avatar">🤖</div>
+          <div class="avatar"><Icon name="terminal" :size="16" /></div>
           <div class="bubble">
             <div v-if="streamThinking" class="thinking">
               <button class="th-toggle" @click="showStreamThink = !showStreamThink">
@@ -188,7 +188,7 @@
               <pre v-show="showStreamThink" class="th-body">{{ streamThinking }}</pre>
             </div>
             <div v-for="(t, i) in liveTools" :key="'lt' + i" class="toolcall">
-              <span class="tc-name">⚙ {{ t.name }}</span>
+              <span class="tc-name"><Icon name="settings" :size="12" /> {{ t.name }}</span>
               <code class="tc-args">{{ shortArgs(t.args) }}</code>
             </div>
             <MarkdownMessage v-if="streamText" :text="streamText" />
@@ -209,7 +209,7 @@
             <button class="btn ghost sm" @click="replyApproval(true, true)">本次会话都允许（同类）</button>
             <button class="btn sm allow-all" data-testid="approval-allowall"
                     title="本会话常规操作全部同意，不再逐个询问（高危命令仍会问）"
-                    @click="replyApproval(true, false, { allowAll: true })">⚡ 全部同意</button>
+                    @click="replyApproval(true, false, { allowAll: true })">全部同意</button>
             <button class="btn sm" data-testid="approval-allowall-danger"
                     title="本会话连高危命令也放行（rm -rf / 之类不再询问）"
                     @click="replyApproval(true, false, { allowAll: true, allowAllDanger: true })">全部同意（含高危）</button>
@@ -230,22 +230,22 @@
             {{ dock ? '▾' : '▸' }}
           </button>
           <button class="dock-tab" :class="{ on: dock === 'todo' }" @click="dock = dock === 'todo' ? '' : 'todo'">
-            📋 清单<span v-if="todos.length" class="badge">{{ doneCount }}/{{ todos.length }}</span>
+            <Icon name="check" :size="12" /> 清单<span v-if="todos.length" class="badge">{{ doneCount }}/{{ todos.length }}</span>
           </button>
           <button class="dock-tab" :class="{ on: dock === 'tasks' }" @click="dock = dock === 'tasks' ? '' : 'tasks'">
             ⏱ 后台<span v-if="tasks.length" class="badge">{{ tasks.length }}</span>
           </button>
           <button class="dock-tab" :class="{ on: dock === 'skills' }" @click="dock = dock === 'skills' ? '' : 'skills'">
-            🧩 技能<span v-if="skills.length" class="badge">{{ skills.length }}</span>
+            <Icon name="cpu" :size="12" /> 技能<span v-if="skills.length" class="badge">{{ skills.length }}</span>
           </button>
           <button class="dock-tab" :class="{ on: dock === 'mcp' }" @click="dock = dock === 'mcp' ? '' : 'mcp'">
-            🔌 MCP<span v-if="mcp.length" class="badge">{{ mcp.length }}</span>
+            <Icon name="link" :size="12" /> MCP<span v-if="mcp.length" class="badge">{{ mcp.length }}</span>
           </button>
           <button class="dock-tab" :class="{ on: dock === 'cp' }" @click="dock = dock === 'cp' ? '' : 'cp'">
-            🚩 检查点<span v-if="checkpoints.length" class="badge">{{ checkpoints.length }}</span>
+            <Icon name="panel-right" :size="12" /> 检查点<span v-if="checkpoints.length" class="badge">{{ checkpoints.length }}</span>
           </button>
           <button class="dock-tab" :class="{ on: dock === 'tools' }" @click="toggleToolsDock">
-            🛠 工具<span v-if="tools.length" class="badge">{{ tools.length }}</span>
+            <Icon name="settings" :size="12" /> 工具<span v-if="tools.length" class="badge">{{ tools.length }}</span>
           </button>
           <span class="dock-stat">{{ tokens.prompt }} in / {{ tokens.completion }} out</span>
         </div>
@@ -273,7 +273,7 @@
                 跨工具 <code>~/.agents/skills</code> 与已启用插件。
               </span>
               <button class="btn ghost sm" title="从 VS Code / CodeBuddy / Claude / Gemini 等导入技能" @click="openSkillImport">
-                📥 导入技能
+                <Icon name="download" :size="12" /> 导入技能
               </button>
             </div>
             <!-- 来源明细：以前只说「来自哪几处」，用户不知道到底扫到了没有。
@@ -366,6 +366,7 @@ import { toast, confirmBox, tryLock, unlock } from '../ui/feedback'
 import { openSkillImport, skillImportDlg } from '../ui/skillImport'
 import InspectorCard from '../components/InspectorCard.vue'
 import MarkdownMessage from '../components/MarkdownMessage.js'
+import Icon from '../components/Icon.vue'
 
 const sessions = ref([])
 const sessionId = ref('')
@@ -462,7 +463,8 @@ const starters = [
 ]
 
 function avatarOf(role) {
-  return { user: '🧑', assistant: '🤖', tool: '⚙' }[role] || '·'
+  // 角色符号保持单字符：它们要和其他行内文本对齐，SVG 反而更难对齐
+  return { user: '›', assistant: '◆', tool: '·' }[role] || '·'
 }
 
 function shortTime(iso) {

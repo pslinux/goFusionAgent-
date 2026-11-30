@@ -3,7 +3,7 @@
     <div v-if="rulesDlg.open" ref="dialogEl" class="rules-mask" @click.self="close">
       <div class="rules-dlg" role="dialog" aria-modal="true" aria-label="提示词规则" tabindex="-1">
         <div class="rd-head">
-          <span class="rd-title">📋 提示词规则</span>
+          <span class="rd-title"><Icon name="file-text" :size="14" /> 提示词规则</span>
           <span class="rd-sub">对所有对话生效（内置 Agent 直接进系统提示；外部 CLI 写入其约定文件）</span>
           <button class="rd-x" title="关闭" @click="close">×</button>
         </div>
@@ -72,6 +72,7 @@ import { rulesDlg, RULE_PRESETS, applyPreset, saveRules } from '../ui/rules'
 import { api } from '../api'
 import { toast } from '../ui/feedback'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import Icon from './Icon.vue'
 
 const dialogEl = ref(null)
 const textEl = ref(null)

@@ -2,7 +2,7 @@
   <div class="sec">
     <div class="head">
       <div>
-        <h2>🔐 安全设置</h2>
+        <h2>安全设置</h2>
         <p class="desc">
           管理登录方式、动态码（兼容 Google Authenticator / 阿里云验证器）、密码与登录设备。
         </p>
@@ -74,7 +74,7 @@
       </div>
 
       <div class="card tip-card">
-        <div class="card-title">⚠️ 开启登录前请确认</div>
+        <div class="card-title"><Icon name="warning" :size="13" /> 开启登录前请确认</div>
         <ol>
           <li>你已经知道管理员密码（首次启动时打印在控制台，也可在「账号管理」重置）。</li>
           <li>若开「强制绑定动态码」，请先在本页「动态码」完成绑定，否则会把自己锁在门外。</li>
@@ -87,7 +87,7 @@
     <div v-else-if="sub === 'totp'" class="pane">
       <!-- 已绑定 -->
       <div v-if="me.totpBound && !wizard.step" class="card">
-        <div class="card-title">✅ 动态码已绑定</div>
+        <div class="card-title"><Icon name="check" :size="13" /> 动态码已绑定</div>
         <p class="ok-line">当前账号受两步验证保护。登录时需要输入验证器上的 6 位动态码。</p>
         <div class="kv">
           <span>绑定时间</span><b>{{ me.totpBoundAt || '—' }}</b>
@@ -174,7 +174,7 @@
 
         <!-- 步骤 3：恢复码 -->
         <div v-else-if="wizard.step === 3" class="wiz">
-          <p class="ok-line">✅ 绑定成功。以下 10 个恢复码是验证器丢失时唯一的登录方式，请立即保存。</p>
+          <p class="ok-line">绑定成功。以下 10 个恢复码是验证器丢失时唯一的登录方式，请立即保存。</p>
           <div class="codes">
             <code v-for="c in wizard.recoveryCodes" :key="c">{{ c }}</code>
           </div>
@@ -371,6 +371,7 @@ import QRCode from 'qrcode'
 import { api } from '../api'
 import { toast, confirmBox } from '../ui/feedback'
 import PermissionCard from '../components/PermissionCard.vue'
+import Icon from '../components/Icon.vue'
 
 const loading = ref(false)
 const sub = ref('auth')
@@ -467,11 +468,11 @@ async function saveSettings() {
       issuer: cfg.issuer
     })
     cfgOk.value = true
-    cfgMsg.value = '✓ 已保存。若刚开启登录，请确认你记得密码；远程访问建议关闭「本机回环免登录」。'
+    cfgMsg.value = '已保存。若刚开启登录，请确认你记得密码；远程访问建议关闭「本机回环免登录」。'
     toast('认证设置已保存')
   } catch (e) {
     cfgOk.value = false
-    cfgMsg.value = '✕ 保存失败：' + e.message
+    cfgMsg.value = '保存失败：' + e.message
   }
 }
 
@@ -600,7 +601,7 @@ async function verifyTotp() {
     await api.totpVerify(wizard.code)
     wizard.step = 3
     await reload()
-    toast('✅ 动态码绑定成功')
+    toast('动态码绑定成功')
   } catch (e) {
     wizard.err = e.message
     wizard.code = ''
@@ -684,13 +685,13 @@ async function savePassword() {
   try {
     await api.changePassword(pwd.old, pwd.next)
     pwdOk.value = true
-    pwdMsg.value = '✓ 密码已更新'
+    pwdMsg.value = '密码已更新'
     pwd.old = pwd.next = pwd.confirm = ''
     toast('密码已修改')
     reload()
   } catch (e) {
     pwdOk.value = false
-    pwdMsg.value = '✕ ' + e.message
+    pwdMsg.value = e.message
   } finally {
     pwdBusy.value = false
   }

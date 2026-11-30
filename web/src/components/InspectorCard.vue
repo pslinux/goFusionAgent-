@@ -1,7 +1,7 @@
 <template>
   <div class="insp" :class="{ compact }">
     <div class="ip-head">
-      <span class="ip-ico">🛡</span>
+      <span class="ip-ico"><Icon name="warning" :size="14" /></span>
       <div class="ip-title">
         <b>监察史巡检</b>
         <span class="ip-sub">
@@ -86,6 +86,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { state } from '../store'
 import { toast } from '../ui/feedback'
 import { inspectorApi } from '../api/preview'
+import Icon from './Icon.vue'
 
 // compact：放在对话页时更紧凑（只显示一行）。
 defineProps({

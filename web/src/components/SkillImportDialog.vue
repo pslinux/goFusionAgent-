@@ -3,7 +3,7 @@
     <div v-if="dlg.open" ref="dialogEl" class="sk-mask" @click.self="close">
       <div class="sk-dlg" role="dialog" aria-modal="true" aria-label="导入技能" tabindex="-1">
         <div class="sk-head">
-          <span class="sk-title">🧩 导入技能</span>
+          <span class="sk-title"><Icon name="download" :size="14" /> 导入技能</span>
           <span class="sk-sub">从已装的编辑器 / Agent 里挑选技能导入，以插件形式安装</span>
           <button class="sk-x" title="关闭" @click="close">×</button>
         </div>
@@ -70,7 +70,7 @@
 
           <div v-if="dlg.result" class="sk-result">
             <div v-if="dlg.result.count > 0" class="ok">
-              ✓ 已导入 {{ dlg.result.count }} 个：{{ (dlg.result.imported || []).join('、') }}
+              已导入 {{ dlg.result.count }} 个：{{ (dlg.result.imported || []).join('、') }}
             </div>
             <div v-if="(dlg.result.skipped || []).length" class="dim">
               跳过 {{ dlg.result.skipped.length }} 个（同名已存在或无法读取）：{{ dlg.result.skipped.slice(0, 20).join('、') }}
@@ -99,6 +99,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { api } from '../api'
 import { toast } from '../ui/feedback'
 import { skillImportDlg, bumpSkillVersion } from '../ui/skillImport'
+import Icon from './Icon.vue'
 
 const dlg = skillImportDlg
 const sources = computed(() => dlg.sources || [])

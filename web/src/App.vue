@@ -68,7 +68,7 @@
       <!-- 首次使用引导：只在从未开过终端且未关闭时出现 -->
       <div v-if="showOnboard" class="onboard-mask" @click.self="dismissOnboard">
         <div class="onboard">
-          <h3>👋 欢迎使用 goFusionAgent</h3>
+          <h3>欢迎使用 goFusionAgent</h3>
           <p class="sub">三步开始：把多个 AI 编程 Agent 统一到同一个面板。</p>
           <ol>
             <li><b>选目录</b> — 左侧目录树点击项目目录，用「上级 / 跳转」快速定位。</li>

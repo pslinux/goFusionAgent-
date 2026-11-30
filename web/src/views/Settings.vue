@@ -8,12 +8,12 @@
            否则外部脚本与书签全废 —— 由 props.initial 映射保证。 -->
   <div class="settings" data-testid="settings-center">
     <aside class="set-nav">
-      <div class="set-title">⚙ 设置</div>
+      <div class="set-title"><Icon name="settings" :size="14" /> 设置</div>
       <button v-for="c in cats" :key="c.id" class="set-item"
               :class="{ on: cat === c.id }" :data-cat="c.id"
               :data-testid="'settings-cat-' + c.id"
               :title="c.hint" @click="pick(c.id)">
-        <span class="si-ico">{{ c.icon }}</span>
+        <span class="si-ico"><Icon :name="c.icon" :size="15" /></span>
         <span class="si-txt">
           <b>{{ c.name }}</b>
           <small>{{ c.hint }}</small>
@@ -21,7 +21,7 @@
       </button>
       <div class="set-foot">
         <span v-if="providers === 0" class="warn-line" data-testid="settings-no-provider">
-          ⚠ 还没有可用的模型提供方
+          <Icon name="warning" :size="13" /> 还没有可用的模型提供方
         </span>
         <span v-else class="dim-line">{{ providers }} 个提供方已配置</span>
       </div>
@@ -33,7 +33,7 @@
       <!-- 提示词规则：原来是一个全局弹窗，这里复用同一个单例状态 -->
       <div v-else-if="cat === 'rules'" class="rules-host">
         <div class="page-head">
-          <h2>📋 提示词规则</h2>
+          <h2>提示词规则</h2>
           <p class="sub">对所有对话生效的团队规范 / 语气 / 技术栈禁忌。与「会话保持」互不影响。</p>
         </div>
         <div class="rules-card">
@@ -61,6 +61,7 @@ import AgentConfig from '../views/AgentConfig.vue'
 import Audit from '../views/Audit.vue'
 import Security from '../views/Security.vue'
 import { rulesDlg, loadRules } from '../ui/rules'
+import Icon from '../components/Icon.vue'
 
 const props = defineProps({
   // 初始分类：由 App 从旧 state.view 映射进来（深链兼容）
@@ -70,11 +71,11 @@ const props = defineProps({
 const cat = ref(props.initial)
 
 const cats = [
-  { id: 'gateway', icon: '🌐', name: '模型与网关', hint: '提供方、模型映射、连通性自检' },
-  { id: 'agents', icon: '🤖', name: 'Agent 与工具', hint: '外部 CLI 清单、内置 Agent、工具集' },
-  { id: 'rules', icon: '📋', name: '提示词规则', hint: '对所有对话生效的团队规范' },
-  { id: 'audit', icon: '📜', name: '审计与会话', hint: '操作流水、会话档案、导出' },
-  { id: 'security', icon: '🔐', name: '安全与账号', hint: '登录、动态码、设备、Agent 权限' }
+  { id: 'gateway', icon: 'link', name: '模型与网关', hint: '提供方、模型映射、连通性自检' },
+  { id: 'agents', icon: 'terminal', name: 'Agent 与工具', hint: '外部 CLI 清单、内置 Agent、工具集' },
+  { id: 'rules', icon: 'file-text', name: '提示词规则', hint: '对所有对话生效的团队规范' },
+  { id: 'audit', icon: 'file-code', name: '审计与会话', hint: '操作流水、会话档案、导出' },
+  { id: 'security', icon: 'settings', name: '安全与账号', hint: '登录、动态码、设备、Agent 权限' }
 ]
 
 const providers = computed(() => (state.providers || []).filter((p) => p.enabled !== false).length)

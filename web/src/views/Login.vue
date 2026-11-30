@@ -2,7 +2,7 @@
   <div class="login-wrap">
     <div class="login-card">
       <div class="brand">
-        <span class="logo">🧩</span>
+        <span class="logo"><Icon name="terminal" :size="26" /></span>
         <div>
           <h1>goFusionAgent</h1>
           <p class="sub">多 Agent 统一控制面板</p>
@@ -88,6 +88,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api } from '../api'
+import Icon from '../components/Icon.vue'
 
 const emit = defineEmits(['success'])
 
