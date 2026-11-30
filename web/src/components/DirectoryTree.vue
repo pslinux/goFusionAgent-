@@ -1820,21 +1820,10 @@ watch(showGroup, (v) => {
 .ws-empty { font-size: 11px; color: var(--text-dim); line-height: 1.7; padding: 5px 2px; display: flex; flex-direction: column; gap: 2px; }
 .ws-empty .dim { font-size: 10px; color: var(--text-mute); }
 
-/* 旧版工作区条（保留样式给 − 不再渲染；删掉声明会让 .ws-add 等复用类失样式） */
-.ws-bar {
-  display: flex; align-items: center; gap: 5px;
-  padding: 8px 8px 6px; border-bottom: 1px solid var(--border);
-}
-.ws-picker {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px;
-  background: #0e1116; border: 1px solid var(--border); border-radius: 7px;
-  padding: 6px 8px; color: var(--text); font-size: 12.5px; text-align: left;
-}
-.ws-picker:hover, .ws-picker.open { border-color: var(--accent); }
+/* 旧版工作区条已随 v4.1.6 全部下线（.ws-bar / .ws-picker / .ws-count / .ws-caret
+   都没有对应元素了）。这里只保留还被渲染的类：
+   .ws-ico 仍用于工作区行与下拉行；.ws-add / .ws-collapse 仍在头部。 */
 .ws-ico { font-size: 13px; flex-shrink: 0; }
-.ws-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.ws-count { font-size: 9.5px; color: var(--text-dim); background: rgba(255,255,255,.07); border-radius: 8px; padding: 0 5px; }
-.ws-caret { font-size: 9px; color: var(--text-dim); }
 .ws-add {
   width: 24px; height: 24px; flex-shrink: 0; border-radius: 6px;
   background: rgba(79,140,255,.12); border: 1px solid rgba(79,140,255,.35);
@@ -1878,32 +1867,6 @@ watch(showGroup, (v) => {
 .ws-item-act:hover,
 .ws-item-act:focus-visible { color: var(--red); background: rgba(248,81,73,.16); }
 .ws-empty { padding: 14px 8px; text-align: center; font-size: 11.5px; color: var(--text-dim); line-height: 1.8; }
-
-/* 新建工作区：可视化浏览入口 */
-.ws-browse {
-  display: flex; align-items: center; gap: 8px; width: 100%;
-  background: rgba(79,140,255,.1); border: 1px dashed rgba(79,140,255,.45);
-  color: var(--text); border-radius: 7px; padding: 8px 10px; font-size: 12px;
-  margin: 0 2px 2px;
-}
-.ws-browse:hover { background: rgba(79,140,255,.18); border-color: var(--accent); }
-.ws-browse-ico { font-size: 14px; }
-.ws-browse-txt { flex: 1; text-align: left; }
-.ws-browse-hint { font-size: 9.5px; color: var(--accent); opacity: .8; }
-.ws-add-or { font-size: 10px; color: #6b7280; padding: 2px 4px 0; }
-
-/* 新建工作区面板 */
-.ws-add-panel { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; display: flex; flex-direction: column; gap: 7px; }
-.ws-add-title { font-size: 11px; color: var(--text-dim); padding: 0 4px; }
-.ws-add-row { padding: 0 2px; }
-.ws-add-input { width: 100%; font-size: 12px; padding: 6px 8px; }
-.ws-add-hint { font-size: 10.5px; color: #6b7280; padding: 0 4px; line-height: 1.9; }
-.ws-quick {
-  display: inline-block; margin: 0 3px 2px 0; padding: 1px 7px; border-radius: 10px;
-  border: 1px solid var(--border); color: var(--text-dim); cursor: pointer; font-size: 10px;
-}
-.ws-quick:hover { color: var(--accent); border-color: var(--accent); }
-.ws-add-actions { display: flex; gap: 6px; padding: 0 2px; }
 
 /* ---------- 收起态 ---------- */
 .rail {

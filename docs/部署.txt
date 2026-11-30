@@ -1,6 +1,6 @@
 # 部署文档 · 融合Agent
 
-> **TASK-ID**：TASK-001 ｜ **DOC-ID**：DOC-003 ｜ **版本**：VER-4.1.1 ｜ **内容指纹**：FP-39d481
+> **TASK-ID**：TASK-001 ｜ **DOC-ID**：DOC-003 ｜ **版本**：VER-4.1.6 ｜ **内容指纹**：FP-c9b9f1
 > **状态**：生效 ｜ **关键词**：TAG-部署、TAG-发布、TAG-认证、TAG-SQLite、TAG-Agent内核、TAG-命令行对齐、TAG-会话保持、TAG-技能导入、TAG-文件预览、TAG-生成物、TAG-打开方式、TAG-全部同意、TAG-需求核对、TAG-树形目录、TAG-文件夹预览、TAG-步骤清单、TAG-工作流编排 ｜ **日期**：2026-11-28
 > **变更说明**：**v4.1.1 三包已重出（2026-11-28）**：`dist/release/` 现为 **4.1.1**，含 v4.1.0 界面重构与
 > v4.1.1 性能修复；SHA256 逐条复算 OK、tar 权限位正确、Windows/WSL 双端真跑、
@@ -92,7 +92,7 @@ VERSION=4.0.0 ./scripts/release.sh
 | `release.ps1` 语法报错，`Unexpected token '}'` 指向中文注释行 | 文件是无 BOM 的 UTF-8，Windows PowerShell 5.1 按系统代码页（GBK）读，多字节字符吞掉了引号 | 脚本存 **UTF-8 with BOM**（解析器据此识别编码）；`release.sh`/`start.sh` 反过来必须 **LF + 无 BOM** |
 | Linux 解压后 `./fusionagent` 报 `Permission denied`，`ls -l` 是 `-rw-rw-rw-` | Windows 自带 `tar.exe` 是 bsdtar，不认 `--mode`，也不落盘 Unix 权限位；`Compress-Archive`/`zip` 同样记录不了 | 新增 `scripts/pack-tarball.mjs` 自己写 tar 头：目录 0755、`fusionagent`/`*.sh` 0755、其余 0644，归属 0:0 |
 | `start.bat` 注释变乱码 | cmd.exe 在 `chcp 65001` 生效前就按系统代码页解析文件 | 批处理文件保持**纯 ASCII**（中文说明放文档，不放 `.bat`） |
-| 交付前清单里的 `docfp.ps1 -Check docs/*.md` 报 `The given path's format is not supported`，并打出 `实际=FP-39d481` | `powershell -File` **不展开通配符**，字面量含 `*` 进 `Resolve-Path` 即非法 → 读到空文本，`FP-39d481` 是空串的指纹；脚本本身也存成了无 BOM，中文输出成乱码 | 脚本内自行 glob（`Get-ChildItem -File`），零命中就报错并 `exit 1`；文件存 UTF-8 **with BOM** |
+| 交付前清单里的 `docfp.ps1 -Check docs/*.md` 报 `The given path's format is not supported`，并打出 `实际=FP-c9b9f1` | `powershell -File` **不展开通配符**，字面量含 `*` 进 `Resolve-Path` 即非法 → 读到空文本，`FP-c9b9f1` 是空串的指纹；脚本本身也存成了无 BOM，中文输出成乱码 | 脚本内自行 glob（`Get-ChildItem -File`），零命中就报错并 `exit 1`；文件存 UTF-8 **with BOM** |
 
 验收方式（不依赖真机）：
 
@@ -1492,6 +1492,82 @@ server {
 ## 13. 卸载
 
 停止进程后删除部署目录即可（配置同时移除）。
+
+---
+## 18. v4.1.6 部署与回滚（2026-11-30）
+
+### 18.1 本次变更的部署面
+
+本次只动「前端静态资源 + 一个只读 GET 接口」，**无数据库迁移、无配置项新增、无权限变更**。
+
+| 产物 | 变化 |
+|---|---|
+| `fusionagent.exe` | 新增 `GET /api/fs/browse`（`internal/api/fs_browse.go`） |
+| `web/dist/` | `FolderPicker` 重写、`DirectoryTree` 工作区入口收敛 |
+
+### 18.2 标准流程
+
+```bat
+cd /d D:\coding\融合Agent
+build.bat
+```
+
+`build.bat` 三步：`go mod download` → `web: npm run build` → `go build -o fusionagent.exe ./cmd/server`。
+
+### 18.3 重启（必须按这四步）
+
+```powershell
+# 1) 停：按端口找，不要靠进程名猜
+Get-NetTCPConnection -LocalPort 8890 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+Start-Sleep -Seconds 2
+
+# 2) 确认端口已释放（无输出才算释放）
+Get-NetTCPConnection -LocalPort 8890 -State Listen
+
+# 3) 启：必须重定向日志，隐藏窗口下 stdout 就是唯一线索
+Start-Process -FilePath ".\fusionagent.exe" `
+  -ArgumentList "-config","config/config.json","-web","web/dist" `
+  -RedirectStandardOutput "logs\server.out.log" `
+  -RedirectStandardError  "logs\server.err.log" -WindowStyle Hidden
+
+# 4) 验：只有 /api/health = 200 才算起来了
+Invoke-WebRequest http://127.0.0.1:8890/api/health -UseBasicParsing | Select-Object StatusCode,Content
+```
+
+> [!WARNING]
+> 端口仍被占用时，新进程启动失败但**没有可见报错**（错误只写到 stdout）。
+> 表现为「命令返回 0、进程不见了」。必须先做第 2 步。
+
+### 18.4 冒烟（30 秒）
+
+```powershell
+# 接口在不在（401 是正常的：未带会话）
+Invoke-WebRequest "http://127.0.0.1:8890/api/fs/browse?path=D:%5Ccoding" -UseBasicParsing
+# → 期望 401；带登录会话时应为 200 且含 path/separator/ancestors/entries/truncated
+```
+
+界面侧三件事（各一次）：
+1. 点侧栏「＋」→ 弹窗出现，焦点在弹窗内（Tab 不跑到背后）
+2. 路径框输入一个不存在路径后按 **Esc** → 路径还原、**弹窗仍在**
+3. 点「新建文件夹」→ 输入名字后按 **Esc** → 子弹窗关、主弹窗在
+
+### 18.5 回滚
+
+本次无状态变更，回滚只需换回旧的两个产物：
+
+```powershell
+# 二进制与前端都是可替换的静态产物
+Copy-Item fusionagent.exe.bak fusionagent.exe -Force
+# 或直接用上一版发布包里的 fusionagent.exe + web/dist
+```
+
+旧前端调不到 `/api/fs/browse` 不会有问题（旧 `FolderPicker` 用的是 `/api/tree`），
+反之新前端配旧二进制会让选择器报 404 —— **两个产物必须同版本回滚**。
+
+### 18.6 发布包
+
+`docs/部署.md` 的既有发布流程不变；本轮未重出三平台包（用户未要求）。
+若要重出，按 §17 的 `dist/release/` 流程，并注意 `verify-package.mjs` 的版本断言。
 
 ---
 

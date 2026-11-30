@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>人工复刻方案 · 工作区目录选择器（v4.1.6）</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --border:#262b36; --text:#e6e8ee; --dim:#8b93a7; --accent:#4f8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; line-height:1.7; }
+  .wrap { max-width:900px; margin:0 auto; padding:40px 28px 80px; }
+  h1 { color:var(--accent); border-bottom:2px solid var(--border); padding-bottom:10px; }
+  h2 { color:#7fb0ff; border-left:4px solid var(--accent); padding-left:10px; margin-top:36px; }
+  h3 { color:#a9c8ff; }
+  code { background:#0b0d11; border:1px solid var(--border); border-radius:4px; padding:1px 6px; font-size:.9em; color:#9ece6a; }
+  pre { background:#0b0d11; border:1px solid var(--border); border-radius:8px; padding:16px; overflow-x:auto; color:#9ece6a; }
+  table { border-collapse:collapse; width:100%; margin:16px 0; font-size:14px; }
+  th, td { border:1px solid var(--border); padding:8px 12px; text-align:left; }
+  th { background:var(--panel); color:#a9c8ff; }
+  ul, ol { padding-left:22px; }
+  blockquote { border-left:3px solid var(--accent); margin:16px 0; padding:6px 16px; background:#12151c; color:var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="meta" style="color:var(--dim);font-size:14px;margin-bottom:24px">TASK-001 ｜ DOC-010 ｜ VER-1.0.0 ｜ 2026-11-14</div>
+<h1>人工复刻方案 · 工作区目录选择器（v4.1.6）</h1>
+<blockquote><strong>TASK-ID</strong>：TASK-001 ｜ <strong>DOC-ID</strong>：DOC-010 ｜ <strong>版本</strong>：VER-1.0.0 ｜ <strong>内容指纹</strong>：FP-d2f0db ｜ <strong>日期</strong>：2026-11-30<br /><strong>用途</strong>：假设没有 AI，一个工程师怎么从零把「左侧工作区选择目录」做到本轮水平。<br /><strong>读者</strong>：接手这个模块的人，或要在另一个项目里复刻同一套交互的人。<br /><strong>取材</strong>：本文所有数字与缺陷都来自本项目本轮的真实改动（2026-11-30 15:00~15:08）。</blockquote>
+<hr />
+<h2>1. 先想清楚「做什么」——三层拆解</h2>
+<h3>1.1 架构图（现状）</h3>
+<pre data-lang="mermaid">flowchart TB
+  subgraph UI["浏览器（Vue 3）"]
+    S["侧栏 DirectoryTree.vue&lt;br/&gt;工作区列表（平铺）"]
+    S --&gt;|"点 ＋"| P["FolderPicker.vue&lt;br/&gt;Miller 分栏选择器"]
+    P --&gt;|"pick: {path, name}"| S
+    S --&gt;|"switchWorkspace()"| T["目录树 / 终端 / 绑定&lt;br/&gt;全部以工作区为起点"]
+  end
+
+  subgraph API["后端（Go / net/http）"]
+    B["GET /api/fs/browse?path=&lt;br/&gt;只回目录 + 祖先链"]
+    M["POST /api/fs/mkdir&lt;br/&gt;单层创建"]
+    R["GET /api/fs/roots&lt;br/&gt;盘符 / 主目录 / 工作目录"]
+  end
+
+  subgraph FS["本机文件系统"]
+    D[("目录")]
+  end
+
+  P --&gt;|"列一层"| B
+  P --&gt;|"新建"| M
+  P --&gt;|"快捷位置"| R
+  B --&gt; D
+  M --&gt; D
+  R --&gt; D</pre>
+<p><strong>三个关键边界</strong>（画图的目的就是让它们显式）：</p>
+<ol><li>选择器<strong>不写任何状态到服务端</strong> —— 它只读目录，采纳结果由侧栏存 <code>localStorage</code>。</li><li>选择器<strong>不认识工作区</strong> —— 它只知道「一个绝对路径」，所以能复用到任何「选目录」场景。</li><li>后端<strong>不猜路径</strong> —— 相对路径一律拒绝（见 §3.2），因为猜错的代价是用户选错盘。</li></ol>
+<h3>1.2 为什么不是「复用 <code>/api/tree</code>」</h3>
+<table>
+<thead><tr><th>维度</th><th><code>/api/tree</code></th><th><code>/api/fs/browse</code></th></tr></thead>
+<tbody><tr><td>返回内容</td><td>目录 + 文件 + 绑定信息 + 时间/大小</td><td>目录 + 祖先链</td></tr><tr><td>上限</td><td>1200，超了<strong>静默</strong>截断</td><td>1000，超了<strong>显式</strong> <code>truncated</code></td></tr><tr><td>少一项的后果</td><td>树里少显示几行，看不全</td><td>「目标目录明明存在却选不到」</td></tr><tr><td>调用方</td><td>左侧目录树（每次进目录）</td><td>选择器（每次点一层）</td></tr></tbody>
+</table>
+<p>判断依据很朴素：<strong>同一份数据被两种不同语义消费时，就该拆接口</strong>。 拆开的成本是一个 60 行的 handler；不拆的成本是一个只在「大目录 + 目标排在后 200 名」 时才复现的 bug。</p>
+<h3>1.3 分层职责表</h3>
+<table>
+<thead><tr><th>层</th><th>负责</th><th>不负责</th></tr></thead>
+<tbody><tr><td><code>fs_browse.go</code></td><td>路径合法性、单层列举、祖先链、截断标记</td><td>不做排序偏好、不做隐藏项过滤（只标记）</td></tr><tr><td><code>FolderPicker.vue</code></td><td>导航、选择、隐藏项过滤、键盘/焦点、新建</td><td>不决定「选中后干什么」</td></tr><tr><td><code>DirectoryTree.vue</code></td><td>工作区列表、持久化、切换、删除</td><td>不实现目录浏览</td></tr></tbody>
+</table>
+<hr />
+<h2>2. 问题清单（人工排查顺序）</h2>
+<p>按「先能跑，再能用，最后好用」排。每条都给出<strong>怎么发现的</strong>与<strong>怎么验</strong>。</p>
+<h3>2.1 能跑（功能存在）</h3>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>发现自己</th></tr></thead>
+<tbody><tr><td>P1</td><td>侧栏「＋」点了没反应</td><td>手动点</td></tr><tr><td>P2</td><td>弹窗能开但列表为空</td><td>手动点</td></tr><tr><td>P3</td><td>进入子目录后回不去</td><td>手动点</td></tr><tr><td>P4</td><td>新建文件夹报错</td><td>手动点</td></tr><tr><td>P5</td><td>「确定」后工作区没出现</td><td>手动点 + 看 <code>localStorage['fusionagent.workspaces.v1']</code></td></tr></tbody>
+</table>
+<h3>2.2 能用（边界正确）</h3>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>怎么发现</th></tr></thead>
+<tbody><tr><td>P6</td><td>输入相对路径 <code>coding</code> 后跳到奇怪的位置</td><td>手动输入</td></tr><tr><td>P7</td><td>输入 <code>\Windows</code> 能进，但不确定是哪个盘</td><td>手动输入</td></tr><tr><td>P8</td><td>选了一个文件（不是目录）却没报错</td><td>手动输入文件路径</td></tr><tr><td>P9</td><td>空目录显示「null」或白屏</td><td>手动进入一个空目录</td></tr><tr><td>P10</td><td>大目录（&gt;1000 子目录）里找不到目标</td><td>造 1005 个目录试</td></tr><tr><td>P11</td><td>盘符根（<code>D:\</code>）的面包屑第一级是空白</td><td>手动进到盘符根</td></tr></tbody>
+</table>
+<h3>2.3 好用（不让人困惑）</h3>
+<table>
+<thead><tr><th>#</th><th>问题</th><th>怎么发现</th></tr></thead>
+<tbody><tr><td>P12</td><td>路径框按 Esc，整个弹窗没了</td><td>手动按键</td></tr><tr><td>P13</td><td>关掉弹窗后，Tab 从页面最顶端开始</td><td>只用键盘走一遍</td></tr><tr><td>P14</td><td>列表行 Tab 不进去</td><td>只用键盘走一遍</td></tr><tr><td>P15</td><td>方向键动了但看不见焦点在哪</td><td>只用键盘走一遍</td></tr><tr><td>P16</td><td>关掉「显示隐藏项」后，已选中的 <code>.git</code> 行消失了，右栏还开着</td><td>手动切开关</td></tr><tr><td>P17</td><td>重复添加同一目录时报错，要点两次</td><td>手动重复添加</td></tr><tr><td>P18</td><td>鼠标点「×」能删，键盘按不到</td><td>只用键盘走一遍</td></tr><tr><td>P19</td><td>工作区行看起来能聚焦，实际 Tab 跳过</td><td>只用键盘走一遍</td></tr></tbody>
+</table>
+<blockquote>[!TIP]<br />2.3 这一组的共同点：<strong>只用鼠标永远发现不了</strong>。<br />人工验收必须有一段「不碰鼠标」的流程，否则 P12~P19 全部漏掉。</blockquote>
+<hr />
+<h2>3. 解决过程系统（按依赖顺序，共 6 步）</h2>
+<h3>3.1 第 1 步：定接口形状（不动 UI）</h3>
+<p>先写 Go handler，因为它定死了前端能拿到什么。</p>
+<pre data-lang="go">// 形状先行：先决定字段，再决定实现
+type BrowseListing struct {
+    Path      string        `json:"path"`
+    Home      string        `json:"home"`
+    Separator string        `json:"separator"`
+    Ancestors []BrowseEntry `json:"ancestors"` // 根 → 本层
+    Entries   []BrowseEntry `json:"entries"`   // 只有目录
+    Truncated bool          `json:"truncated"`
+}</pre>
+<p><strong>三个决定，每个都有理由</strong>：</p>
+<ul><li><code>Ancestors</code> 由后端算：前端拼路径要处理盘符根 / UNC / 正反斜杠三种形状；</li></ul>
+<p>  后端 <code>filepath.Dir</code> 已经覆盖，前端只渲染。</p>
+<ul><li><code>Separator</code> 由后端给：前端从路径里猜分隔符会在「POSIX 目录名含反斜杠」时误判。</li><li><code>Entries</code> 只含目录、只带 <code>hidden</code> 标记：过滤是<strong>展示决策</strong>，留在前端（开关要即时生效，</li></ul>
+<p>  不该为此再请求一次）。</p>
+<h3>3.2 第 2 步：路径合法性（最容易做错的一步）</h3>
+<p><strong>不要用 <code>filepath.IsAbs</code> 当判据。</strong> 它在 Windows 上接受这四种<strong>会按当前盘符解析</strong>的形式：</p>
+<table>
+<thead><tr><th>输入</th><th><code>IsAbs</code></th><th>实际含义</th><th>该接受吗</th></tr></thead>
+<tbody><tr><td><code>C:\x</code></td><td>true</td><td>固定</td><td>是</td></tr><tr><td><code>\\server\share</code></td><td>true</td><td>固定</td><td>是</td></tr><tr><td><code>\x</code></td><td><strong>true</strong></td><td>当前盘符下的 x</td><td><strong>否</strong></td></tr><tr><td><code>/x</code></td><td><strong>true</strong></td><td>当前盘符下的 x</td><td><strong>否</strong></td></tr><tr><td><code>\\</code> / <code>\\server</code></td><td>true</td><td>不完整 UNC</td><td>否</td></tr></tbody>
+</table>
+<p>判据写成：</p>
+<pre data-lang="go">func fullyQualified(path string) bool {
+    // POSIX：以 / 开头即可
+    // Windows：盘符 + 分隔符（C:\ 或 C:/），或完整 UNC（\\server\share… 且 share 非空）
+}</pre>
+<p><strong>人工验证清单</strong>（各输一次，看是否报错）： <code>C:\</code>、<code>C:\coding</code>、<code>D:/coding</code>、<code>\\srv\share</code>、<code>\Windows</code>、<code>/Windows</code>、<code>\\</code>、<code>coding</code>、<code>..</code></p>
+<h3>3.3 第 3 步：列举与截断</h3>
+<pre>1. Stat(target)：不存在 / 无权限 / 不是目录 → 400 + 可行动文案
+2. ReadDir(target)：失败 → 400（不要回空列表）
+3. 只留 IsDir()，收集 name / path / hidden
+4. 排序（不区分大小写）
+5. 超过 1000 → 截断并置 truncated
+6. 空结果必须回 []，不能是 null</pre>
+<p><strong>两个顺序陷阱</strong>：</p>
+<ul><li><strong>先收全再排序再截断</strong>。边遍历边截断会让「名字靠后但排序靠前」的目录被丢掉，</li></ul>
+<p>  表现为「目录里明明有 x，选择器却说没有」。</p>
+<ul><li><strong>空切片要显式初始化</strong>。<code>var s []T</code> 序列化成 <code>null</code>，前端 <code>.length</code> 会抛错；</li></ul>
+<p>  这种 bug 只在用户恰好选中空目录时出现。</p>
+<h3>3.4 第 4 步：Miller 分栏的交互契约</h3>
+<table>
+<thead><tr><th>操作</th><th>结果</th><th>为什么</th></tr></thead>
+<tbody><tr><td>单击行</td><td>选中 + 右栏显示其子目录</td><td>单击是「我看一眼里面」，不是「我就要它」</td></tr><tr><td>双击行</td><td>进入该层</td><td>文件管理器肌肉记忆</td></tr><tr><td>右键 / 回车</td><td>选中（不进入）</td><td>回车=确认当前高亮，进入用 →</td></tr><tr><td>点面包屑</td><td>跳到该层并清空右栏</td><td>新位置，旧选中无关</td></tr><tr><td>点快捷位置</td><td>同上</td><td>跨盘唯一入口（面包屑只能在本盘祖先链走）</td></tr></tbody>
+</table>
+<p><strong>关键约束</strong>：跳转时<strong>必须同时清空 <code>selected</code> 与右栏</strong>。不清的话右栏会显示一个 与本层无关的目录内容，用户以为「点错了」。</p>
+<h3>3.5 第 5 步：焦点与键盘（人工最容易漏、也最影响手感）</h3>
+<p>#### 三条规则</p>
+<table>
+<thead><tr><th>规则</th><th>做法</th><th>不做的后果</th></tr></thead>
+<tbody><tr><td>进入</td><td>弹窗根 <code>tabindex=-1</code> 并 <code>focus()</code></td><td>焦点留在背后的侧栏，Tab 会跑到看不见的地方</td></tr><tr><td>循环</td><td>在弹窗根上拦 <code>Tab</code>，首尾互跳</td><td>焦点穿出弹窗到背后页面</td></tr><tr><td>归还</td><td>挂载时记 <code>document.activeElement</code>，卸载时还回去</td><td>关闭后掉到 <code>body</code>，下次 Tab 从页面顶端重来</td></tr></tbody>
+</table>
+<p>#### roving tabindex（列表的键盘模型）</p>
+<pre>列表里任何时刻：恰好一行 tabindex=0，其余 -1
+  · 初值（还没按方向键）：让给第一行
+  · 方向键：搬 cursor，同时把真实焦点移到那一行</pre>
+<p><strong>为什么初值不能是 -1</strong>：那样一列里没有任何 <code>tabindex=0</code>，键盘用户根本进不去列表 —— 焦点只能停在弹窗容器上，看起来像「列表不能操作」。这是本轮的真实缺陷。</p>
+<p><strong>为什么焦点环与选中态必须是两套样式</strong>：<code>.cur</code>（描边，我在哪行）与 <code>.on</code>（填充，我选中哪行）混用时，用户分不清这两个问题。</p>
+<p>#### 删除按钮（本轮真实缺陷）</p>
+<p><strong>不要</strong> <code>&lt;button&gt;&lt;span role="button"&gt;×&lt;/span&gt;&lt;/button&gt;</code>：HTML 禁止 button 内嵌交互内容， 浏览器不把焦点给内层，<code>tabindex</code> 形同虚设。 <strong>要</strong>两个并列 button（行主体 + ×），外层 <code>div</code> 只做布局； 且 × 在 <code>:hover</code> <strong>和</strong> <code>:focus-within</code> 时都可见。</p>
+<h3>3.6 第 6 步：Esc 的语义分层</h3>
+<pre>路径框里按 Esc   → 撤销这次编辑，路径还原为当前层（弹窗不动）
+新建文件夹按 Esc → 只关子弹窗（主弹窗、已选路径都保留）
+主弹窗按 Esc     → 关闭并归还焦点</pre>
+<p><strong>实现要点</strong>：</p>
+<ul><li>Esc 挂在<strong>各自作用域的根节点</strong>，用冒泡阶段。</li><li><strong>绝对不要</strong> <code>window.addEventListener('keydown', h, true)</code>：捕获阶段先于一切元素，</li></ul>
+<p>  焦点在哪都会先被它吃掉 —— 一次按键关掉两层，用户感知就是「按一下全没了」。</p>
+<ul><li>内层要 <code>.stop</code>（Vue：<code>@keydown.esc.prevent.stop</code>）。只 <code>.prevent</code> 不够，</li></ul>
+<p>  事件仍会冒泡到外层触发关闭。</p>
+<hr />
+<h2>4. 不用 AI 时，人工怎么做（逐项可操作）</h2>
+<h3>4.1 读基准代码（30~60 分钟）</h3>
+<ol><li>找到对方的目录选择器组件（搜 <code>DirectoryBrowser</code> / <code>picker</code> / <code>选择目录</code>）。</li><li><strong>只读三处</strong>，不要通读：</li></ol>
+<ul><li>组件顶部的注释块（通常写清了设计取舍）</li><li>props 定义（= 它对外承诺的契约）</li><li>渲染 JSX 的骨架（= 用户看到什么）</li></ul>
+<ol><li>边读边填这张表：</li></ol>
+<p>   | 用户能看见的行为 | 对方怎么实现 | 我们是否照做 | 不照做的理由 |    |---|---|---|---|    | | | | |</p>
+<p>   第三列写「否」的，理由必须落到<strong>约束差异</strong>（插件体系 / 远端 Host / 已有等价物），    不能写「不需要」。</p>
+<h3>4.2 定接口（20 分钟）</h3>
+<p>先写 Go 结构体与 handler 空壳 + 4 条测试（只回目录 / 祖先链 / 拒绝相对路径 / 传文件报错）。 测试先红没关系，形状定下来就不会返工。</p>
+<h3>4.3 画一次真实流程（白板 / 纸）</h3>
+<p>把「用户从点 ＋ 到工作区出现在列表」画成 5 个框，标出每个框的<strong>失败点</strong>。 凡是画不出来的地方，就是需求没想清的地方。</p>
+<h3>4.4 写「只用键盘」的验收脚本</h3>
+<p>在浏览器里，<strong>全程不碰鼠标</strong>走一遍：</p>
+<pre>Tab 到 ＋ → Enter → 弹窗出现
+  → Tab 应留在弹窗内（按 10 次 Tab，焦点不应跑到背后）
+  → 方向键 ↓ 三次，焦点环应跟着走
+  → Enter 选中，右栏出现
+  → → 进入，面包屑变深一级
+  → ← 或 ⌫ 返回
+  → Tab 到「新建文件夹」→ Enter → 输入名 → Esc（只关子弹窗）
+  → Esc（关主弹窗）→ 焦点应回到 ＋
+再按 Shift+Tab：应回到 ＋ 之前那个控件，而不是页面最底部</pre>
+<p>任一步不符合预期，就是 §2.3 里的某一条。</p>
+<h3>4.5 造边界数据（15 分钟）</h3>
+<pre data-lang="powershell"># 空目录
+New-Item -ItemType Directory D:\tmp\empty
+
+# 隐藏目录
+New-Item -ItemType Directory D:\tmp\.hidden
+
+# 大目录（超过 1000）
+1..1005 | ForEach-Object { New-Item -ItemType Directory "D:\tmp\big\d$($_.ToString('0000'))" }
+
+# 非法对象
+New-Item -ItemType File D:\tmp\a.txt</pre>
+<p>分别进去看：空目录不该空白无提示、<code>.hidden</code> 默认隐藏、大目录应显示「仅显示前 1000 个」、 文件路径应报「不是目录」。</p>
+<h3>4.6 判据清单（交付前逐条打勾）</h3>
+<ul><li>[ ] <code>/api/fs/browse</code> 相对路径 / 盘符无关路径 / 文件 → 全部 400 且有中文文案</li><li>[ ] 空目录回 <code>[]</code>（不是 <code>null</code>）</li><li>[ ] &gt;1000 个子目录 → 1000 条 + <code>truncated=true</code></li><li>[ ] 面包屑首项是盘符根，末项等于当前层</li><li>[ ] 路径框 Esc → 路径还原、弹窗在</li><li>[ ] 子弹窗 Esc → 只关子弹窗</li><li>[ ] 关闭后焦点回到 ＋</li><li>[ ] Tab 不穿出弹窗</li><li>[ ] 列表恰有一行 <code>tabindex=0</code></li><li>[ ] 方向键搬真实焦点</li><li>[ ] 关隐藏项后选中行仍在</li><li>[ ] 重复添加同一目录 → 直接切过去</li><li>[ ] 删除按钮可 Tab 到且可见</li><li>[ ] <code>go test ./...</code> 全绿；前端测试全绿；<code>vite build</code> 通过</li><li>[ ] 重启后 <code>/api/health</code> 200（不是「命令返回 0」）</li></ul>
+<hr />
+<h2>5. 时间估算（单人，熟悉项目前提）</h2>
+<table>
+<thead><tr><th>阶段</th><th>人工耗时</th><th>说明</th></tr></thead>
+<tbody><tr><td>读基准 + 填对照表</td><td>40~60 min</td><td>只读三处，别通读</td></tr><tr><td>后端 handler + 9 条测试</td><td>60~90 min</td><td>路径合法性最费时间</td></tr><tr><td>前端组件重写</td><td>150~200 min</td><td>分栏 + 焦点 + 键盘</td></tr><tr><td>侧栏入口收敛 + 按钮嵌套修正</td><td>30~45 min</td><td></td></tr><tr><td>e2e 两套脚本</td><td>60~90 min</td><td>26 项 + 22 项</td></tr><tr><td><strong>合计</strong></td><td><strong>约 6~8 小时</strong></td><td>不含被缺陷卡住的时间</td></tr></tbody>
+</table>
+<p><strong>最容易超时的两处</strong>：①路径合法性（试错式修补会反复返工，先把 <code>IsAbs</code> 的四种陷阱 写下来）；②焦点/键盘（没有验收脚本就会「自认为做对了」）。</p>
+<hr />
+<h2>6. 复盘：三个缺陷的共同点</h2>
+<table>
+<thead><tr><th>缺陷</th><th>表层现象</th><th>真实原因</th><th>若人工做，怎么提前抓到</th></tr></thead>
+<tbody><tr><td>整列不可 Tab</td><td>「列表不能操作」</td><td><code>cursor=-1</code> 让 <code>tabindex</code> 全为 -1</td><td>§4.4 的不碰鼠标流程</td></tr><tr><td>起点失效静默跳主目录</td><td>「我跑到 C 盘了」</td><td>回退没说明原因</td><td>造一个已删除的工作区目录再打开</td></tr><tr><td>路径框 Esc 关弹窗</td><td>「按一下全没了」</td><td>缺 <code>.stop</code>，事件冒泡</td><td>§4.4 的 Esc 三段验收</td></tr></tbody>
+</table>
+<p><strong>共同点</strong>：都是「正向路径是绿的，缺陷在负向路径上」。 所以人工验收的价值不在「功能能用吗」，而在<strong>「用错的时候会发生什么」</strong>。</p>
+<hr />
+<p>*文档结束*</p>
+</div>
+</body>
+</html>

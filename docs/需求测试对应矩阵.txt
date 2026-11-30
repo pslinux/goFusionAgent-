@@ -1,8 +1,11 @@
 # 需求 → 测试 对应矩阵（机器可核对版）
 
-> **TASK-ID**：TASK-001 ｜ **DOC-ID**：DOC-008 ｜ **版本**：VER-4.1.1 ｜ **内容指纹**：FP-b900f1 ｜ **日期**：2026-11-28
+> **TASK-ID**：TASK-001 ｜ **DOC-ID**：DOC-008 ｜ **版本**：VER-4.1.6 ｜ **内容指纹**：FP-8aaaf1 ｜ **日期**：2026-11-28
 > **用途**：把 `docs/需求.md` 的每条验收项映射到**具体测试文件 + 具体断言**，用于回答
 > 「有没有需求没被测到」「有没有测试在测不存在的东西」这两个问题。
+> **变更说明**：**v4.1.6 新增 §16 验收 230~240（工作区选择器对齐 deepseek-harness）**：
+> 11 条验收全部有断言；Go 12 包全 ok、前端 142/142、folder-picker 26/26、workspace 22/22。
+> 其中 3 条是测试先红才发现的真缺陷（整列不可 Tab / 起点失效静默跳主目录 / 路径框 Esc 仍关弹窗）。
 > **变更说明**：**2026-11-28 补 §9g.2 全量 E2E 实测口径**：45 套件 / 43 通过 / 2 条环境失败
 > （并发抢终端焦点、服务端旧二进制），单跑复验 18/18 与 14/14；有效验收项仍 **221**。
 > **变更说明**：**v3.6.1 新增 §9c 验收 186~193（右侧目录树「文件夹预览」与滚动条）**；
@@ -743,3 +746,40 @@
 | 115 三方对比钉住差异 | `vt_real_test.go` | 真实尺寸 19 行/最长 98；行长超 cols 即失败；早期宽帧不得残留 |
 | 116 不用调整就能读 | ~~`preview-visual.mjs`~~（已删除） | 现由 `file-preview.mjs` 的「txt 不折行」与「适应宽度」承担 |
 | 117 极端输入不崩 | `vt_size_test.go` / `vt_test.go` | 尺寸 0/负数/超大、`CSI 99999;99999H`、1 万换行均不 panic |
+
+## 16. v4.1.6 工作区选择器验收项映射（230~240）
+
+> **本轮结果**：11 条验收全部有断言；Go `internal/api` 12 包全 ok（browse 专项 9 项）、
+> 前端 Vitest **142/142**、`folder-picker-suite.mjs` **26/26**、`workspace-suite.mjs` **22/22**。
+
+| 验收 | 断言位置 | 关键断言 | 结果 |
+| :--- | :--- | :--- | :---: |
+| 230 新接口不复用 `/api/tree` | `fs_browse_test.go` | `TestBrowseTruncates`（1005 目录 → 恰 1000 + `truncated=true`）；`TestBrowseEmptyDirectoryShape`（回 `[]` 非 `null`） | ✅ |
+| 231 拒绝相对路径与盘符无关路径 | `fs_browse_test.go` | `TestBrowseRejectsRelativePath`（4 形式）；`TestBrowseRejectsRootedButDriveLessOnWindows`（`\Windows` `/Windows` `\\` `\\server`）；`TestFullyQualifiedWindowsForms`（5 合法 + 6 非法） | ✅ |
+| 232 传文件必须报错 | `fs_browse_test.go` | `TestBrowseRejectsFile`：400 且文案含「不是目录」 | ✅ |
+| 233 祖先链根在前、末项等于 path | `fs_browse_test.go` | `TestBrowseAncestorsRootFirst`：首项 `Dir(p)==p`、末项 `== target`、每级 `name` 非空 | ✅ |
+| 234 Esc 分层（不连坐） | `FolderPicker.test.js` ×2 + `folder-picker-suite.mjs` ×2 | 路径框 Esc → 路径还原且 `closed===[]`；子弹窗 Esc → 只关子弹窗且 `closed===[]`；e2e「路径框 Esc 只撤销编辑」「子弹窗 Esc 不波及主弹窗」 | ✅ |
+| 235 关闭后焦点归还 | `FolderPicker.test.js`、`folder-picker-suite.mjs` | `::关闭时把焦点还给打开它的按钮`；e2e「关闭后焦点还给 ＋ 按钮」 | ✅ |
+| 236 列表键盘可达 + 恰一行 tabindex=0 | `FolderPicker.test.js`、`folder-picker-suite.mjs` | `::每行可聚焦，但只有一行 tabindex=0`（方向键后第二行 `tabindex=0` 且 `activeElement` 是它）；e2e ×2 | ✅ |
+| 237 隐藏项开关保留选中行 | `FolderPicker.test.js` | `::关掉隐藏项后，已选中的隐藏目录仍留在列表里` | ✅ |
+| 238 添加入口只留一条路 | `workspace-suite.mjs` | 全流程只经 `.ws-add`；「点＋弹出目录选择器」「弹窗内可输入路径直达」 | ✅ |
+| 239 重复选择同目录 = 直接切过去 | `workspace-suite.mjs` | 「重复添加不新增工作区」（len 仍 2）+「重复添加后直接切到已有工作区」 | ✅ |
+| 240 移除按钮合法嵌套且键盘可见 | `workspace-suite.mjs` | 移除流程（hover → `×` → 确认）；「1024px 无横向溢出」；`×` 在 `:hover` 与 `:focus-within` 均可见 | ✅ |
+
+### 16.1 本轮实测口径
+
+| 类别 | 实测 |
+| :--- | ---: |
+| Go 包 | **12 包全 ok**（api 45.6s / agentcore 20.6s） |
+| Go browse 专项 | **9** |
+| 前端 Vitest | **142**（13 个文件，新增 `FolderPicker.test.js` 13 项） |
+| `folder-picker-suite.mjs` | **26 项 / 26 通过**，异常 0 |
+| `workspace-suite.mjs` | **22 项 / 22 通过**，非预期异常 0 |
+| `vite build` | 通过（126 modules） |
+
+> **本轮值得单列的原因**：11 条验收里有 **3 条**是先由测试变红才发现的真缺陷
+> （整列不可 Tab / 起点失效静默跳主目录 / 路径框 Esc 仍关弹窗）。
+> 尤其第三条：单元测试**假通过**，只有真实浏览器 e2e 才抓到 ——
+> 因此 234 与 236 两条都在单元 + e2e 双层各留一份断言。
+
+---

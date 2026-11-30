@@ -1,6 +1,6 @@
 # 测试文档 · 融合Agent
 
-> **TASK-ID**：TASK-001 ｜ **DOC-ID**：DOC-004 ｜ **版本**：VER-4.1.1 ｜ **内容指纹**：FP-9827c4
+> **TASK-ID**：TASK-001 ｜ **DOC-ID**：DOC-004 ｜ **版本**：VER-4.1.6 ｜ **内容指纹**：FP-68693b
 > **状态**：生效 ｜ **关键词**：TAG-测试、TAG-E2E、TAG-认证、TAG-Agent内核、TAG-对话页、TAG-命令行对齐、TAG-会话保持、TAG-技能导入、TAG-文件预览、TAG-生成物、TAG-打开方式、TAG-全部同意、TAG-需求核对、TAG-树形目录、TAG-文件夹预览、TAG-步骤清单、TAG-工作流编排 ｜ **日期**：2026-11-27
 > **变更说明**：**2026-11-28 全量 E2E 与三包验收**：新增 §0.22.6（首轮 45 套件里 2 条失败的真因：
 > 两个 E2E 进程抢终端焦点 / 服务端跑的仍是旧二进制，单跑复验 18/18 与 14/14）与
@@ -111,7 +111,7 @@ powershell -File _META/tools/docfp.ps1 -Check docs/*.md README.md
 ```
 
 实跑先报 `Exception calling "ReadAllText": The given path's format is not supported.`，
-再打印 `docs/*.md 记录=(none) 实际=FP-9827c4` —— `FP-9827c4` 正是**空文本** SHA-256 的前 6 位。
+再打印 `docs/*.md 记录=(none) 实际=FP-68693b` —— `FP-68693b` 正是**空文本** SHA-256 的前 6 位。
 
 | # | 真因 | 说明 |
 | ---: | :--- | :--- |
@@ -1612,6 +1612,75 @@ GOOS=darwin GOARCH=arm64 go build -o fusionagent-macos ./cmd/server
 - E2E 依赖真实服务与本地已安装的 Agent，CI 中需准备环境；可用 `SKIP_E2E=1` 跳过。
 - 网关统计为内存态，重启清零。
 - macOS 仅交叉编译验证，未在真机跑测试。
+
+---
+## 17. v4.1.6 工作区选择器（2026-11-30）
+
+### 17.1 分层与分工
+
+| 层 | 文件 | 项数 | 关注点 |
+|---|---|---|---|
+| Go handler | `internal/api/fs_browse_test.go` | 9 | 路径合法性、只回目录、祖先链、截断 |
+| 组件行为 | `web/src/components/FolderPicker.test.js` | 13 | Esc 分层、焦点进出、选中语义、提交载荷 |
+| 真实浏览器 | `web/e2e/folder-picker-suite.mjs` | 26 | 全流程 + 焦点归位 + roving tabindex |
+| 真实浏览器 | `web/e2e/workspace-suite.mjs` | 22 | 工作区全生命周期（入口已收敛） |
+
+### 17.2 为什么同一个行为在两层各测一遍
+
+Esc 分层的例子最典型：
+
+- **单元层**（jsdom）能断言「子弹窗消失、主弹窗还在」，但**断言不了「没一路关到底」** ——
+  测试框架不会卸载组件，`document` 里 `.fd` 永远在，于是**假通过**。
+- **e2e 层**（真实浏览器）能立刻抓到：弹窗真的没了，后续 `locator('.fd-path')` 超时。
+
+真正的缺陷（路径框 Esc 缺 `.stop`）就是单元层绿、e2e 红。修完后给两条单元用例补上
+`expect(w.closed).toEqual([])` —— 从断言**残留物**改成断言**副作用**。
+
+> [!IMPORTANT]
+> 只断言「元素还在不在」的测试，在组件不会被框架卸载的场景里天生会漏报。
+> 判据要落在**事件/请求/emit** 这类副作用上。
+
+### 17.3 不需要的依赖就不装
+
+`@vue/test-utils` 未安装。为一次测试新增依赖会让 `package.json` 多一条长期维护成本，
+而 `createApp` + 原生 `dispatchEvent` 更贴近用户真实操作（测的是浏览器里发生的事，
+不是 wrapper 的模拟层）。13 项用例全部基于原生 DOM 断言。
+
+### 17.4 覆盖矩阵（需求 ⇄ 测试）
+
+| 需求 | 断言 |
+|---|---|
+| 230 新接口不复用 tree | `TestBrowseTruncates`、`TestBrowseEmptyDirectoryShape` |
+| 231 拒绝相对/盘符无关路径 | `TestBrowseRejectsRelativePath`、`…DriveLessOnWindows`、`TestFullyQualifiedWindowsForms` |
+| 232 传文件报错 | `TestBrowseRejectsFile` |
+| 233 祖先链根在前 | `TestBrowseAncestorsRootFirst` |
+| 234 Esc 分层 | `FolderPicker.test.js` ×2（含 `closed===[]`）、e2e「路径框 Esc 只撤销编辑」「子弹窗 Esc 不波及主弹窗」 |
+| 235 焦点归还 | `::关闭时把焦点还给打开它的按钮`、e2e「关闭后焦点还给 ＋ 按钮」 |
+| 236 键盘可达 + roving | `::每行可聚焦，但只有一行 tabindex=0`、e2e ×2 |
+| 237 隐藏项保留选中行 | `::关掉隐藏项后，已选中的隐藏目录仍留在列表里` |
+| 238 入口只留一条路 | `workspace-suite.mjs` 全流程只经 `.ws-add` |
+| 239 重复选择直接切过去 | `workspace-suite.mjs` ×2 |
+| 240 移除按钮合法嵌套 | `workspace-suite.mjs` 移除流程 + 1024px 溢出 |
+
+### 17.5 实测结果（2026-11-30 15:00~15:05）
+
+```
+Go   internal/api (browse 专项)   9/9
+Go   go test ./...               12 包全 ok（api 45.6s / agentcore 20.6s）
+前端 Vitest                      142/142（13 个文件）
+e2e  folder-picker-suite.mjs     26/26，异常 0
+e2e  workspace-suite.mjs         22/22，非预期异常 0
+vite build                       通过（126 modules）
+```
+
+### 17.6 已知未覆盖
+
+- **UNC 路径真实列举**：`\\server\share` 的判定有单测，但本机无可用共享，
+  未做真实列举。（判定逻辑本身与列举逻辑解耦，风险限于「能进但列不出」时的提示文案。）
+- **符号链接目录**：`os.ReadDir` 的 `IsDir()` 对符号链接返回 false，因此指向目录的
+  符号链接**不出现在选择器里**。harness 用 `stat` 探测并跟随；我们本轮未做，
+  与「左侧目录树」的现有行为保持一致（两处都不跟随），避免出现「树里有、选择器没有」。
+- **超长路径（>260 字符）**：未做专门用例，依赖 Go 运行时的长路径处理。
 
 ---
 

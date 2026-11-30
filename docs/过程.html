@@ -23,22 +23,22 @@
 </head>
 <body>
 <div class="wrap">
-<div class="meta" style="color:var(--dim);font-size:14px;margin-bottom:24px">TASK-001 ｜ DOC-002 ｜ VER-4.1.1 ｜ 2026-11-14</div>
+<div class="meta" style="color:var(--dim);font-size:14px;margin-bottom:24px">TASK-001 ｜ DOC-002 ｜ VER-4.1.6 ｜ 2026-11-14</div>
 <h1>过程文档 · 融合Agent 开发过程记录</h1>
-<blockquote><strong>TASK-ID</strong>：TASK-001 ｜ <strong>DOC-ID</strong>：DOC-002 ｜ <strong>版本</strong>：VER-4.1.1 ｜ <strong>内容指纹</strong>：FP-31ef66<br /><strong>状态</strong>：生效 ｜ <strong>关键词</strong>：TAG-过程、TAG-迭代、TAG-认证、TAG-命令行对齐、TAG-会话保持、TAG-技能导入、TAG-巡检、TAG-文件预览、TAG-生成物、TAG-打开方式、TAG-全部同意、TAG-需求核对、TAG-树形目录、TAG-文件夹预览、TAG-步骤清单、TAG-工作流编排 ｜ <strong>日期</strong>：2026-11-27<br /><strong>变更说明</strong>：<strong>2026-11-28 收尾：全量 E2E 与三平台包</strong> —— 首轮全量 45 套件里 2 条红，<br />都不是缺陷：一条是两个 E2E 进程同时抢终端焦点（单跑 18/18），一条是服务端仍在跑<br />21:28 的旧二进制而修复逻辑 21:30 才改（重建后单跑 14/14）。随后三包按 4.1.1 重出并完成<br />SHA256 / 权限位 / 双端真跑 / 包内能力 23 项验收。详见测试 §0.22.6、§0.23。<br /><strong>变更说明</strong>：<strong>v4.0.0 追加 §9「先查最新版本再补齐：对齐 agy 1.5.10 → 1.5.16」</strong> ——<br />用户要求「查一下最新的 antigravity 功能；然后扩展一下 fusionAgent」。实际做法是<br />① 先查官方 <code>llms.txt</code> 与 <code>docs/changelog.md</code>，确认本地包落后 6 个版本（1.5.16 / App 2.35.2）；<br />② 按「能否不依赖 Google 账号」筛选，得 8 项可吸收能力并逐条实现；<br />③ 写测试时抓到 2 个真缺陷（Auto 越界保护被旧分支吃掉、技能测试未隔离 HOME）。<br /><strong>变更说明</strong>：<strong>2026-11-24 追加 §0.108「一条从不执行的检查命令」</strong> —— 重新发布并 5 轮核验时，<br />发现交付前清单里的 <code>docfp.ps1 -Check docs/*.md</code> 自身跑不通（<code>-File</code> 不展开通配符 + 脚本无 BOM，<br />结果它去核验了空文本并报出 <code>FP-31ef66</code>），连同测试文档里的控制字符与重复小节号一并修复。<br /><strong>变更说明</strong>：<strong>v3.6.1 追加 §0.107「『没实现』的三种形态」</strong>：组件在、功能在、但入口被<br />条件分支挡住（树写在 <code>v-else</code> 里）；交互在、结果不在（点文件夹只展开）；<br />代码在、名字不在（模板调用未定义函数 → 构建通过、运行时静默崩）。<br /><strong>变更说明</strong>：<strong>v3.6.0 追加 §0.106「『树』不是『列表加缩进』」</strong>——记录左侧目录树改为完全树形时<br />的 4 个坑（<code>agentIcon</code> 未 import / <code>rootNode</code> 取自过期 <code>state.tree</code> / 只清 <code>treeMap</code> 不清 <code>loadedDirs</code> /<br /><code>computed</code> 挂 window 崩渲染），以及「旧选择器恒为 0 命中 = 静默通过」的测试侧教训。<br /><strong>变更说明</strong>：<strong>v3.5.0 追加 §0.105「严格核对：文档的缺陷不会自己报错」</strong>——记录本轮 5 处<br />文档缺陷的发现方式（编号连续性、小节顺序、覆盖检查、反向 grep），<br />以及为什么「用全局替换改编号」必然出事。<br /><strong>v3.4.0 追加 §0.104「『本次会话都允许』为什么没解决『挨个确认』」</strong>——<br />记录一个「有按钮但没用」的功能是怎么来的：记忆的键太细（工具+目录），<br />用户换目录就得重问；以及为什么「全部同意」必须与「连高危也放行」拆成两次点击。<br /><strong>v3.3.0 追加 §0.103「打开方式不是一条命令，是一份白名单」</strong>——记录为什么<br />「下拉选应用」不能做成「前端传 exe 路径」；以及文件树最容易做错的三个点<br />（树根跟谁走、自动定位只展开一条链、右键菜单会被视口裁掉）。<br /><strong>v3.2.0 追加 §0.102「『生成的文件』不是『目录里的文件』」</strong>——记录为什么<br />不能在 v3.0.0 的「文件」分组上补个筛选器了事（数据源是事件流，不是目录快照），<br />以及三个「不写下来就一定写错」的边界（空目录参数被 Clean 成 <code>.</code>、清空被误做成删文件、<br />覆盖同一文件后路径没变所以不重读）。<br /><strong>v3.1.0 追加 §0.101「权限策略：把『别反复问我』拆成两个开关」</strong>——记录为什么<br />没有把「完全允许」直接等于「一次都不问」，以及一个只有实测才能发现的反直觉参数（kimi 的 yolo 是温和档）。<br /><strong>v3.0.0 追加 §0.100「右侧面板语义搞错了：第三次才问清楚」</strong>——记录这次的真正教训：<br />前两次都在「把终端输出渲染得更准」上用力，而用户要的是「看文件」。修得越精细，离需求越远。<br />v2.8.0 追加 §0.97「预览 / 工作区 / 规则关联 / 巡检」：记录三条由 E2E 抓出的<br />v2.9.0 追加 §0.98「核验与十轮迭代」：记录每轮发现的真实缺陷与判断依据（尤其「await 让锁失效」「先截断会丢子目录」两处）。<br />v2.9.1 追加 §0.99「右侧预览输出混乱：两次修错的完整过程」：把「构造样本测不出真实 TUI」这件事写成教训。<br />真实可用性缺陷（预览开关藏在有 tab 的分支里、规则的「保存 Agent」被表单校验挡掉、<br />空数组序列化成 null），以及巡检为什么坚持「不调用模型」。<br />v2.7.1 追加 §0.96；v2.7.0 追加 §0.95。</blockquote>
+<blockquote><strong>TASK-ID</strong>：TASK-001 ｜ <strong>DOC-ID</strong>：DOC-002 ｜ <strong>版本</strong>：VER-4.1.6 ｜ <strong>内容指纹</strong>：FP-9c296a<br /><strong>状态</strong>：生效 ｜ <strong>关键词</strong>：TAG-过程、TAG-迭代、TAG-认证、TAG-命令行对齐、TAG-会话保持、TAG-技能导入、TAG-巡检、TAG-文件预览、TAG-生成物、TAG-打开方式、TAG-全部同意、TAG-需求核对、TAG-树形目录、TAG-文件夹预览、TAG-步骤清单、TAG-工作流编排 ｜ <strong>日期</strong>：2026-11-27<br /><strong>变更说明</strong>：<strong>2026-11-28 收尾：全量 E2E 与三平台包</strong> —— 首轮全量 45 套件里 2 条红，<br />都不是缺陷：一条是两个 E2E 进程同时抢终端焦点（单跑 18/18），一条是服务端仍在跑<br />21:28 的旧二进制而修复逻辑 21:30 才改（重建后单跑 14/14）。随后三包按 4.1.1 重出并完成<br />SHA256 / 权限位 / 双端真跑 / 包内能力 23 项验收。详见测试 §0.22.6、§0.23。<br /><strong>变更说明</strong>：<strong>v4.0.0 追加 §9「先查最新版本再补齐：对齐 agy 1.5.10 → 1.5.16」</strong> ——<br />用户要求「查一下最新的 antigravity 功能；然后扩展一下 fusionAgent」。实际做法是<br />① 先查官方 <code>llms.txt</code> 与 <code>docs/changelog.md</code>，确认本地包落后 6 个版本（1.5.16 / App 2.35.2）；<br />② 按「能否不依赖 Google 账号」筛选，得 8 项可吸收能力并逐条实现；<br />③ 写测试时抓到 2 个真缺陷（Auto 越界保护被旧分支吃掉、技能测试未隔离 HOME）。<br /><strong>变更说明</strong>：<strong>2026-11-24 追加 §0.108「一条从不执行的检查命令」</strong> —— 重新发布并 5 轮核验时，<br />发现交付前清单里的 <code>docfp.ps1 -Check docs/*.md</code> 自身跑不通（<code>-File</code> 不展开通配符 + 脚本无 BOM，<br />结果它去核验了空文本并报出 <code>FP-9c296a</code>），连同测试文档里的控制字符与重复小节号一并修复。<br /><strong>变更说明</strong>：<strong>v3.6.1 追加 §0.107「『没实现』的三种形态」</strong>：组件在、功能在、但入口被<br />条件分支挡住（树写在 <code>v-else</code> 里）；交互在、结果不在（点文件夹只展开）；<br />代码在、名字不在（模板调用未定义函数 → 构建通过、运行时静默崩）。<br /><strong>变更说明</strong>：<strong>v3.6.0 追加 §0.106「『树』不是『列表加缩进』」</strong>——记录左侧目录树改为完全树形时<br />的 4 个坑（<code>agentIcon</code> 未 import / <code>rootNode</code> 取自过期 <code>state.tree</code> / 只清 <code>treeMap</code> 不清 <code>loadedDirs</code> /<br /><code>computed</code> 挂 window 崩渲染），以及「旧选择器恒为 0 命中 = 静默通过」的测试侧教训。<br /><strong>变更说明</strong>：<strong>v3.5.0 追加 §0.105「严格核对：文档的缺陷不会自己报错」</strong>——记录本轮 5 处<br />文档缺陷的发现方式（编号连续性、小节顺序、覆盖检查、反向 grep），<br />以及为什么「用全局替换改编号」必然出事。<br /><strong>v3.4.0 追加 §0.104「『本次会话都允许』为什么没解决『挨个确认』」</strong>——<br />记录一个「有按钮但没用」的功能是怎么来的：记忆的键太细（工具+目录），<br />用户换目录就得重问；以及为什么「全部同意」必须与「连高危也放行」拆成两次点击。<br /><strong>v3.3.0 追加 §0.103「打开方式不是一条命令，是一份白名单」</strong>——记录为什么<br />「下拉选应用」不能做成「前端传 exe 路径」；以及文件树最容易做错的三个点<br />（树根跟谁走、自动定位只展开一条链、右键菜单会被视口裁掉）。<br /><strong>v3.2.0 追加 §0.102「『生成的文件』不是『目录里的文件』」</strong>——记录为什么<br />不能在 v3.0.0 的「文件」分组上补个筛选器了事（数据源是事件流，不是目录快照），<br />以及三个「不写下来就一定写错」的边界（空目录参数被 Clean 成 <code>.</code>、清空被误做成删文件、<br />覆盖同一文件后路径没变所以不重读）。<br /><strong>v3.1.0 追加 §0.101「权限策略：把『别反复问我』拆成两个开关」</strong>——记录为什么<br />没有把「完全允许」直接等于「一次都不问」，以及一个只有实测才能发现的反直觉参数（kimi 的 yolo 是温和档）。<br /><strong>v3.0.0 追加 §0.100「右侧面板语义搞错了：第三次才问清楚」</strong>——记录这次的真正教训：<br />前两次都在「把终端输出渲染得更准」上用力，而用户要的是「看文件」。修得越精细，离需求越远。<br />v2.8.0 追加 §0.97「预览 / 工作区 / 规则关联 / 巡检」：记录三条由 E2E 抓出的<br />v2.9.0 追加 §0.98「核验与十轮迭代」：记录每轮发现的真实缺陷与判断依据（尤其「await 让锁失效」「先截断会丢子目录」两处）。<br />v2.9.1 追加 §0.99「右侧预览输出混乱：两次修错的完整过程」：把「构造样本测不出真实 TUI」这件事写成教训。<br />真实可用性缺陷（预览开关藏在有 tab 的分支里、规则的「保存 Agent」被表单校验挡掉、<br />空数组序列化成 null），以及巡检为什么坚持「不调用模型」。<br />v2.7.1 追加 §0.96；v2.7.0 追加 §0.95。</blockquote>
 <hr />
 <h2>0.108 2026-11-24：一条从不执行的检查命令</h2>
 <p>用户说：「版本重新发布包；需求核验5次」。</p>
 <p>重出三包、连跑 5 轮核验都顺利 —— 真正的发现出现在收尾按清单逐条执行的时候：</p>
 <pre>powershell -File _META/tools/docfp.ps1 -Check docs/*.md README.md
   → Exception calling "ReadAllText": The given path's format is not supported.
-  → docs/*.md  记录=(none)  实际=FP-31ef66</pre>
+  → docs/*.md  记录=(none)  实际=FP-9c296a</pre>
 <p>两个错叠在一起：</p>
 <ol><li><code>powershell -File</code> <strong>不会替你展开通配符</strong>（那是 cmd/pwsh 宿主或 <code>Get-ChildItem</code> 的事）。</li></ol>
 <p>   字面量 <code>docs/*.md</code> 直接进了 <code>Resolve-Path</code>，.NET 认为路径含 <code>*</code> 就是非法格式。</p>
 <ol><li>脚本存成了<strong>无 BOM</strong>。同一个坑在 <code>release.ps1</code> 上已经踩过一次（§0.1a 第 1 行），</li></ol>
 <p>   当时只修了那一个文件，没意识到「所有 .ps1」都是同一条规则 —— 于是输出成了 <code>鉁?</code>，    连错误信息都被吞掉一半。</p>
-<p>最有信息量的是 <code>FP-31ef66</code>：那是<strong>空字符串</strong>的 SHA-256 前 6 位。也就是说它"核验"的是 一份读不到的内容，然后兴高采烈地报告了一个指纹。</p>
+<p>最有信息量的是 <code>FP-9c296a</code>：那是<strong>空字符串</strong>的 SHA-256 前 6 位。也就是说它"核验"的是 一份读不到的内容，然后兴高采烈地报告了一个指纹。</p>
 <blockquote>教训：<strong>一条从不执行的检查命令，比没有这条检查更贵。</strong> 它不产生任何保护，<br />却让人相信"这一项已经核过了"。清单里的命令必须真跑一遍，并且要有反向验证<br />（传一个不该匹配的 glob，必须报错并退出码 1）。</blockquote>
 <p>顺带查出两个文档层缺陷：<code>docs/测试.md</code> 里混进了一个 \u0007 控制字符（在某段变更说明的 「agent」前面，Markdown 渲染看不出来，但 grep 与 diff 会永久带上它），以及 v3.6.1 新增段落 用了 LF 而全文是 CRLF；<code>docs/部署.md</code> 与矩阵各有重复小节号（5.6×2 / 5.7×2 / 5.15×2、9.1×5）。</p>
 <h3>0.108.1 这三类脏是怎么被发现的（方法，不是结论）</h3>
@@ -955,6 +955,43 @@ v1.4  全链路自动化验收 + 五轮界面友好性迭代
 <thead><tr><th>项目</th><th>实测</th></tr></thead>
 <tbody><tr><td>全量 E2E</td><td>45 套件 / <strong>43 通过</strong> / 2 条经单跑复验通过</td></tr><tr><td><code>go test ./...</code></td><td><strong>12 包全 ok</strong></td></tr><tr><td>前端 Vitest</td><td><strong>86/86</strong></td></tr><tr><td>包内能力</td><td><code>verify-package.mjs</code> <strong>23/23</strong></td></tr><tr><td>三包 SHA256</td><td>逐条复算全 OK</td></tr><tr><td>Windows / WSL 解包真跑</td><td><code>/api/version</code> = <strong>4.1.1</strong>，<code>/api/ready</code> 三项 ok</td></tr></tbody>
 </table>
+<hr />
+<h2>16. v4.1.6 左侧工作区选择器对齐 deepseek-harness（2026-11-30）</h2>
+<h3>16.1 起点：先读基准，再决定搬什么</h3>
+<p>用户两条要求：①「左侧工作区功能完全复制 deepseek-harness 选择目录功能」 ②「选择目录弹出选择外部目录类似；焦点优化一下；避免混乱」。</p>
+<p>先去 <code>D:\coding\harness</code> 找基准实现，而不是凭印象重画。定位路径： <code>packages/client/ui-directory-picker-browse/src/client/DirectoryBrowser.tsx</code>（1052 行） → <code>packages/client/ui-workspace/src/client/WorkspacePicker.tsx</code>（采纳/错误面） → <code>packages/api/workspace-controller/src/directory-picker.ts</code>（wire 三动词：pick/list/createDirectory） → <code>packages/host/directory-picker-browse/src/index.ts</code>（单层列举、1000 上限、祖先链）。</p>
+<p>读完后有三件事<strong>没照抄</strong>，都记在审计 D-341： ① harness 的路径框是「边打字边用尾段前缀过滤当前层」，我们的目录树侧栏已有过滤，    选择器里再叠一层等于两个过滤框；② harness 用 <code>ctx.slots</code> 槽位注入，我们没有插件体系，    直接组件化即可；③ harness 的错误面分「弹窗内提示」与「模态错误框」两级，我们的    失败都来自本地后端且文案已可行动，一级够用。</p>
+<h3>16.2 后端：先补一个「只要目录」的接口</h3>
+<p><code>/api/tree</code> 同时回目录与文件、绑定信息、时间大小，而且按 <strong>1200</strong> 截断。 选择器用它有三个具体的坏处：字段噪音、截断语义不对（少一项就是「目标目录选不到」）、 以及「往树里塞了不属于树的语义」。</p>
+<p>于是新增 <code>internal/api/fs_browse.go</code>：<code>GET /api/fs/browse?path=</code>，只回三样东西 —— <code>entries</code>（只有目录，带 <code>hidden</code> 标记）、<code>ancestors</code>（根到本层的面包屑）、<code>truncated</code>。 上限 1000（对齐 GitHub 网页端），空目录回 <code>[]</code> 而非 <code>null</code>。</p>
+<p>写测试时先红了两次，都是设计问题不是笔误：</p>
+<ul><li><strong>相对路径</strong>：最初直接 <code>filepath.Clean</code> 就用。测试用例 <code>D:\x</code> 之外的 <code>coding</code> 通过后，</li></ul>
+<p>  才想到真正危险的不是 <code>coding</code> 而是 <code>\foo</code>、<code>/foo</code>、<code>\\server</code> —— 这些<strong>能通过   <code>filepath.IsAbs</code></strong>，却按「当前盘符」解析。<code>resolve()</code> 会把用户以为的 D 盘   悄悄挂到服务所在的盘上。补 <code>fullyQualified</code> 单独判这四种形式，   <code>TestBrowseRejectsRootedButDriveLessOnWindows</code> 与 <code>TestFullyQualifiedWindowsForms</code> 钉住。</p>
+<ul><li><strong>传文件</strong>：原本想回空列表「宽容」处理。写断言时发现空列表会被前端读成</li></ul>
+<p>  「这个目录没有子目录」，把用户选错对象这件事藏起来了。改成 400 +「不是目录：…」。</p>
+<h3>16.3 前端：混乱的四个来源，逐个拆</h3>
+<p>重写 <code>FolderPicker.vue</code> 之前，先把旧版「为什么乱」写成清单，否则改完还是乱：</p>
+<table>
+<thead><tr><th>#</th><th>旧问题</th><th>现在</th></tr></thead>
+<tbody><tr><td>1</td><td>Esc 挂在 <code>window</code> <strong>捕获阶段</strong></td><td>Esc 只在 <code>.fd</code> / <code>.sidebar</code> 各自作用域响应</td></tr><tr><td>2</td><td>焦点从不归还，关闭后掉到 <code>body</code></td><td><code>onMounted</code> 记、<code>onBeforeUnmount</code> 还</td></tr><tr><td>3</td><td>列表行是 <code>div</code>，键盘完全够不着</td><td><code>role=option</code> + roving tabindex</td></tr><tr><td>4</td><td>同一结果三条路（＋/下拉手输/常用位置）</td><td>只留「＋ 打开选择器」</td></tr></tbody>
+</table>
+<p>其中第 1 条是用户所说「混乱」的真正来源：捕获阶段的监听<strong>先于一切元素</strong>， 用户在路径框里按 Esc 想撤销输入，结果整个弹窗连背后的下拉一起关了。</p>
+<h3>16.4 三个真缺陷：都是测试先红才发现的</h3>
+<p><strong>缺陷 1：<code>cursor = -1</code> 让整列不可 Tab。</strong> <code>tabindex</code> 原本写成 <code>i === cursor ? 0 : -1</code>，而 cursor 初值 -1 —— 一列里没有任何一行 <code>tabindex=0</code>，键盘用户根本进不去列表，只能停在弹窗容器上。 改成 <code>tabIndexFor(i)</code>：cursor 为 -1 时把可 Tab 位置让给第一行（不画焦点环， 焦点环只跟 <code>.cur</code> 走，职责各归各）。</p>
+<p><strong>缺陷 2：起点失效时静默跳主目录。</strong> 原逻辑是「列不出就退到主目录」，但<strong>不说原因</strong>。用户只看到自己的目录变成了 <code>C:\Users\...</code>，以为选择器跳错了地方。改成保留失败原因 + 一句 「原路径不可用，已切换到主目录」的 <code>fallbackNote</code>。</p>
+<p><strong>缺陷 3：路径框 Esc 仍会关掉弹窗 —— 单元测试抓不到，e2e 抓到了。</strong> <code>@keydown.esc.prevent</code> 只阻止默认行为，<strong>没有 <code>.stop</code></strong>，事件继续冒泡到弹窗根节点 触发关闭。单元测试里组件不会自己卸载，<code>document</code> 里 <code>.fd</code> 依然在，于是「假通过」； 浏览器里弹窗已经没了，e2e 立刻超时。 修法：<code>@keydown.esc.prevent.stop</code>；同时把两条 Esc 用例都加上 <code>expect(w.closed).toEqual([])</code> —— 断言「没有一路关到底」，而不只是「子弹窗消失了」。</p>
+<p><strong>这一条最值得记</strong>：只看 DOM 存不存在的断言，在「组件不会被测试框架卸载」的场景里 天生会漏报。必须断言<strong>副作用</strong>（emit 了没有），不能只断言<strong>残留物</strong>。</p>
+<h3>16.5 侧栏：入口收敛 + 一个非法嵌套</h3>
+<p>按「只留一条路」收敛入口时，顺手把 <code>.ws-row</code> 从 <code>div</code> 换成 <code>button</code>（键盘可达）。 换完立刻发现问题：<code>×</code> 是 <code>&lt;span role="button" tabindex="0"&gt;</code> 嵌在 <code>&lt;button&gt;</code> 里 —— <strong>非法 HTML</strong>，浏览器不会把焦点给内层，删除动作依然键盘不可达，只是看起来能聚焦。</p>
+<p>拆成两个并列的真实按钮（行主体 + ×），并让 × 在 <code>:hover</code> <strong>和 <code>:focus-within</code></strong> 时都可见：只靠 hover 的话，键盘用户 Tab 到一个破坏性操作上却看不到焦点在哪。</p>
+<h3>16.6 验证</h3>
+<table>
+<thead><tr><th>项</th><th>结果</th></tr></thead>
+<tbody><tr><td>Go <code>internal/api</code> browse 专项</td><td><strong>9/9</strong></td></tr><tr><td>Go <code>go test ./...</code></td><td><strong>12 包全 ok</strong>（api 45.6s / agentcore 20.6s）</td></tr><tr><td>前端 Vitest</td><td><strong>142/142</strong>（新增 <code>FolderPicker.test.js</code> 13 项）</td></tr><tr><td><code>e2e/folder-picker-suite.mjs</code></td><td><strong>26/26</strong>，异常 0</td></tr><tr><td><code>e2e/workspace-suite.mjs</code></td><td><strong>22/22</strong>，非预期异常 0</td></tr><tr><td><code>vite build</code></td><td>通过（126 modules）</td></tr></tbody>
+</table>
+<p>前端测试不用 <code>@vue/test-utils</code>（本项目未安装），改用 <code>createApp</code> + 原生事件派发： 测的是浏览器里真正发生的事，不为一次测试引入新依赖。</p>
+<h3>16.7 运维踩到的一个坑（不是代码问题）</h3>
+<p>重启服务时连踩两次： ① <code>Start-Process -PassThru</code> 起的进程随调用会话结束而退出 → 必须用 <code>IsDaemon</code> 并重定向日志，否则「重启成功」只是错觉； ② 旧进程仍在监听 8890 时新进程启动失败，但<strong>错误只在标准输出里</strong> （<code>bind: Only one usage of each socket address</code>），<code>-WindowStyle Hidden</code> 下看不到。 教训：先确认端口无人监听，再启；启动后必须用 <code>/api/health</code> 证明真的起来了， 不能拿「命令返回 0」当成功。</p>
 <hr />
 <p>*文档结束*</p>
 </div>

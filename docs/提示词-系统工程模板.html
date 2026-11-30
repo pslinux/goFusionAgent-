@@ -25,7 +25,7 @@
 <div class="wrap">
 <div class="meta" style="color:var(--dim);font-size:14px;margin-bottom:24px">TASK-001 ｜ DOC-009 ｜ VER-1.0.0 ｜ 2026-11-14</div>
 <h1>提示词·系统工程模板 · 融合Agent</h1>
-<blockquote><strong>TASK-ID</strong>：TASK-001 ｜ <strong>DOC-ID</strong>：DOC-009 ｜ <strong>版本</strong>：VER-1.0.0 ｜ <strong>内容指纹</strong>：FP-af1a34<br /><strong>状态</strong>：生效 ｜ <strong>关键词</strong>：TAG-提示词、TAG-系统工程、TAG-需求表述、TAG-验收口径、TAG-追问、TAG-反模式 ｜ <strong>日期</strong>：2026-11-22<br /><strong>用途</strong>：把「怎么提需求才能一次做对」写成可复用的模板。<br />本文全部素材来自本项目 3 次返工、2 次误删、1 次「有按钮但没用」的真实事故。</blockquote>
+<blockquote><strong>TASK-ID</strong>：TASK-001 ｜ <strong>DOC-ID</strong>：DOC-009 ｜ <strong>版本</strong>：VER-1.0.0 ｜ <strong>内容指纹</strong>：FP-54389e<br /><strong>状态</strong>：生效 ｜ <strong>关键词</strong>：TAG-提示词、TAG-系统工程、TAG-需求表述、TAG-验收口径、TAG-追问、TAG-反模式 ｜ <strong>日期</strong>：2026-11-22<br /><strong>用途</strong>：把「怎么提需求才能一次做对」写成可复用的模板。<br />本文全部素材来自本项目 3 次返工、2 次误删、1 次「有按钮但没用」的真实事故。</blockquote>
 <hr />
 <h2>0. 一句话结论</h2>
 <blockquote><strong>AI 不会做错你说的事，它只会做错你没说的那件事。</strong><br />提需求的工作量，主要花在「把没说出口的部分写下来」，而不是「描述得更详细」。</blockquote>
@@ -225,6 +225,49 @@
 反馈 = 还是（现象）+ 不是（期望）+ 范围（哪里正常）+ 线索（我看到什么）
 
 推进 = 一轮一个可验收目标；每轮结束要三行：已完成 / 怎么验证 / 下一步</pre>
+<hr />
+<h2>19. 案例：v4.1.6 工作区选择器（2026-11-30）</h2>
+<p>这一节不是模板，是<strong>模板怎么用</strong>的一次完整实录。用户原话只有两句：</p>
+<blockquote>左侧工作区功能完全复制 deepseek-harness 选择目录功能<br />选择目录弹出选择外部目录类似；焦点优化一下；避免混乱</blockquote>
+<p>两句加起来 50 字，最后产生了 4 个文件改动、2 个新测试文件、3 个真缺陷修复。差别全在 「把模糊需求翻译成可验收断言」这一步。</p>
+<h3>19.1 「完全复制」缺主语：复制什么</h3>
+<p><strong>反模式</strong>：直接照着对方的源码抄一遍结构。结果是抄来一套插件槽位体系， 读不懂、改不动、还没解决问题。</p>
+<p><strong>有效追问</strong>（不必问用户，自己就能回答）：</p>
+<table>
+<thead><tr><th>问</th><th>答</th></tr></thead>
+<tbody><tr><td>用户能看见对方的哪些行为？</td><td>单层列目录 / 选中后双栏 / 嵌套新建 / 确认即采纳 / 隐藏项开关</td></tr><tr><td>对方哪些设计是在解决<strong>它自己</strong>的约束？</td><td><code>ctx.slots</code> 槽位、i18n 命名空间、远端 Host 的两级错误面</td></tr><tr><td>我们的约束和它一样吗？</td><td>不一样。我们是单体 Vue，无插件体系，失败只来自本机 FS</td></tr></tbody>
+</table>
+<p>→ 结论：只复制「用户可感知的 5 条契约」，其余明确不抄并把理由写进审计 D-341。</p>
+<h3>19.2 「避免混乱」要拆成可数的问题</h3>
+<p>「混乱」是感受，不是需求。可验收的写法是把它数出来：</p>
+<pre data-lang="text">旧版混乱的 4 个来源：
+1. Esc 挂在 window 捕获阶段 → 一次按键关两层
+2. 焦点从不归还 → 关闭后掉到 body
+3. 列表行是 div → 键盘完全够不着
+4. 同一结果三条路（＋/下拉手输/常用位置）</pre>
+<p>每一条都能写成一条断言。<strong>写不出断言的「混乱」就不是需求，是情绪。</strong></p>
+<h3>19.3 让测试先红</h3>
+<p>本轮 3 个缺陷<strong>全部</strong>是测试先红才发现的，不是靠读代码看出来的：</p>
+<table>
+<thead><tr><th>缺陷</th><th>先红在哪</th><th>为什么肉眼/单测看不出</th></tr></thead>
+<tbody><tr><td><code>cursor=-1</code> 让整列不可 Tab</td><td>单测</td><td>代码 <code>i === cursor ? 0 : -1</code> 读起来完全合理，只有断言「必须恰有一行 tabindex=0」才暴露</td></tr><tr><td>起点失效静默跳主目录</td><td>单测</td><td>「能打开」这个正向路径一直是绿的</td></tr><tr><td>路径框 Esc 仍关弹窗</td><td><strong>e2e</strong></td><td>jsdom 不卸载组件，DOM 断言假通过；真实浏览器里弹窗已经没了</td></tr></tbody>
+</table>
+<p><strong>给提示词的启发</strong>：让 AI 写测试时，要明确说「先写会失败的断言，再改实现」。 否则它会顺手写成「验证我改对了」的测试 —— 那种测试永远绿，什么也发现不了。</p>
+<h3>19.4 可直接复用的提示词骨架</h3>
+<pre data-lang="text">【基准】参考实现位于 &lt;绝对路径&gt;，请先读，不要凭印象。
+【复制范围】只复制用户可感知的行为，共 N 条：（逐条列出）
+【明确不抄】以下 &lt;K&gt; 处不要抄，各写一句理由（放到审计文档）
+【问题定义】用户说的「&lt;感受词&gt;」请拆成可数、可断言的具体问题
+【测试要求】
+  · 先写会失败的断言，再改实现
+  · 断言副作用（emit/请求/状态），不要只断言 DOM 残留
+  · 同一行为在单测与 e2e 各测一次，并说明哪层抓什么问题
+【交付】需求/过程/测试/审计/部署/提示词 + 人工复刻方案</pre>
+<h3>19.5 反模式对照（本轮真实踩到的）</h3>
+<table>
+<thead><tr><th>反模式</th><th>后果</th><th>正确做法</th></tr></thead>
+<tbody><tr><td>「参照 X 重写一下」</td><td>抄来对方的历史包袱</td><td>先列「可感知契约」，再列「明确不抄」</td></tr><tr><td>「优化一下焦点」</td><td>改完还是乱</td><td>数出混乱来源，每条对应一条断言</td></tr><tr><td>「测试写好了」</td><td>全是正向路径</td><td>要求「先红」；要求断言副作用</td></tr><tr><td>「重启成功了」</td><td>进程随会话退出 / 端口占用</td><td>判据是 <code>/api/health</code> 200，不是命令返回 0</td></tr></tbody>
+</table>
 <hr />
 <p>*文档结束*</p>
 </div>
