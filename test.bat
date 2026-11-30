@@ -136,6 +136,9 @@ if "%SKIP_E2E%"=="1" (
   REM Icon consistency (v4.1.5): walks every view and asserts no colored emoji remains.
   node e2e\icons-consistency.mjs
   if errorlevel 1 set fail=1
+  REM Folder picker Miller layout (v4.1.6): structure + navigation + dirs-only.
+  node e2e\folder-picker-miller.mjs
+  if errorlevel 1 set fail=1
   REM Terminal path links (v4.1.3): prints a real path into the buffer, clicks it,
   REM then asserts the open-mode menu (dock / float / external) appears.
   node e2e\terminal-paths.mjs

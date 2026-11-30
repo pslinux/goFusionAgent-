@@ -55,6 +55,13 @@ export const api = {
   tree: (dir, all) => request('/api/tree?dir=' + encodeURIComponent(dir || '') + (all ? '&all=1' : '')),
   roots: () => request('/api/fs/roots'),
   mkdir: (path) => request('/api/fs/mkdir', { method: 'POST', body: JSON.stringify({ path }) }),
+  // 选择器单层列举：只回目录 + 祖先链。
+  //
+  // 为什么不复用 tree：tree 要同时给目录与文件、绑定信息、时间大小，还按 1200 截断；
+  // 选择器只需要「能进去的目录」+「我在哪」，多出来的字段是噪音，
+  // 而截断语义不同会让「看不到目标目录」变成难查的 bug。
+  // signal 由调用方给（用户下一次点击要能中止上一次扫描，而不是让它白跑）。
+  browse: (path, signal) => request('/api/fs/browse?path=' + encodeURIComponent(path || ''), { signal }),
 
   // 默认 Agent 权限策略（一处设置，内置 Agent 与外部 CLI 同时生效）
   permissions: () => request('/api/permissions'),

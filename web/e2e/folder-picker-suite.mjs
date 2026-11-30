@@ -1,4 +1,10 @@
-// 目录选择弹窗专项测试
+// 目录选择弹窗专项测试（v4.1.6：Miller 分栏 + 分层 Esc + 焦点归位）
+//
+// 相对旧版的改动，都是「测行为而不是测外壳」：
+//   · 旧版的「上一级」伪条目已删除 —— 面包屑与 ⌫ / ↑ 箭头承担同一职责，
+//     再放一条同名行会让「第一行到底是哪个目录」变得含糊；
+//   · 新增键盘可达性断言：列表用 roving tabindex，Tab 不能穿出弹窗；
+//   · 新增焦点归位断言：关闭后焦点回到 ＋ 按钮，否则键盘用户掉到 body。
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -25,75 +31,106 @@ await p.evaluate(() => { localStorage.clear(); localStorage.setItem('fusionagent
 await p.goto(BASE, { waitUntil: 'networkidle' })
 await p.waitForTimeout(1600)
 
-// 1) 点 ＋ 直接弹出选择器
+// 1) ＋ 直接弹出选择器
 await p.locator('.ws-add').click()
-await p.waitForTimeout(1800)
+await p.waitForTimeout(1400)
 rec('点＋直接弹出选择器', await p.locator('.fd').isVisible())
 rec('选择器有标题', (await p.locator('.fd-title').innerText()) === '选择工作区文件夹',
   await p.locator('.fd-title').innerText())
 await p.screenshot({ path: join(OUT, '01-picker-open.png') })
 
-// 2) 列表与快捷位置
-const itemCount = await p.locator('.fd-item').count()
+// 2) 焦点进入弹窗（不能留在背后的侧栏）
+const focusIn = await p.evaluate(() => {
+  const dlg = document.querySelector('.fd')
+  return !!dlg && dlg.contains(document.activeElement)
+})
+rec('打开后焦点在弹窗内', focusIn)
+
+// 3) 基础结构
+const itemCount = await p.locator('.fd-col:first-child .fd-item').count()
 rec('目录列表有内容', itemCount > 0, `items=${itemCount}`)
 rec('有快捷位置', (await p.locator('.fd-root').count()) >= 1, `roots=${await p.locator('.fd-root').count()}`)
 rec('有面包屑', (await p.locator('.fd-crumb').count()) >= 1)
 const initPath = await p.locator('.fd-sel-path').innerText()
 rec('默认选中当前目录', !!initPath && initPath !== '（请选择文件夹）', initPath)
 
-// 3) 进入子目录（双击）
-const firstName = await p.locator('.fd-item:not(.parent) .fd-name').first().innerText()
-await p.locator('.fd-item:not(.parent)').first().dblclick()
-await p.waitForTimeout(1500)
-const afterEnter = await p.locator('.fd-sel-path').innerText()
-rec('双击可进入子目录', afterEnter.includes(firstName), `${firstName} → ${afterEnter}`)
-await p.screenshot({ path: join(OUT, '02-enter-sub.png') })
+// 4) 键盘：方向键搬焦点且只有一行可 Tab
+const tabStops = await p.locator('.fd-col:first-child .fd-item[tabindex="0"]').count()
+rec('roving tabindex：只有一行可 Tab', tabStops === 1, `tabindex0=${tabStops}`)
+await p.locator('.fd-col:first-child .fd-item').first().focus()
+await p.keyboard.press('ArrowDown')
+await p.waitForTimeout(300)
+const secondFocused = await p.evaluate(() => {
+  const rows = document.querySelectorAll('.fd-col:first-child .fd-item')
+  return rows[1] === document.activeElement
+})
+rec('方向键把真实焦点移到下一行', secondFocused)
 
-// 4) 上级
-await p.locator('.fd-tbtn[title="上级目录"]').click()
+// 5) 单击选中 → 右栏出现子层
+const firstName = await p.locator('.fd-col:first-child .fd-item .fd-name').first().innerText()
+await p.locator('.fd-col:first-child .fd-item').first().click()
 await p.waitForTimeout(1200)
-const afterUp = await p.locator('.fd-sel-path').innerText()
-rec('上级按钮可返回', afterUp !== afterEnter, `${afterEnter} → ${afterUp}`)
-
-// 5) 单击选中（不进入）
-await p.locator('.fd-item:not(.parent)').first().click()
-await p.waitForTimeout(400)
 const picked = await p.locator('.fd-sel-path').innerText()
 rec('单击可选中', picked.includes(firstName), picked)
+rec('选中后出现右栏（Miller 双栏）', (await p.locator('.fd-col-sub').count()) === 1)
+await p.screenshot({ path: join(OUT, '02-two-pane.png') })
 
-// 6) 名称自动填充
+// 6) 双击进入子目录
+await p.locator('.fd-col:first-child .fd-item').first().dblclick()
+await p.waitForTimeout(1400)
+const afterEnter = await p.locator('.fd-crumbs').getAttribute('title')
+rec('双击可进入子目录', (afterEnter || '').includes(firstName), `${firstName} → ${afterEnter}`)
+
+// 7) 面包屑回上级（旧版的「上一级」伪行已由面包屑承担）
+const crumbCount = await p.locator('.fd-crumb').count()
+if (crumbCount >= 2) {
+  await p.locator('.fd-crumb').nth(crumbCount - 2).click()
+  await p.waitForTimeout(1000)
+  const afterCrumb = await p.locator('.fd-crumbs').getAttribute('title')
+  rec('面包屑可回上级', afterCrumb !== afterEnter, `${afterEnter} → ${afterCrumb}`)
+}
+
+// 8) ↑ 按钮 = 上级
+const beforeUp = await p.locator('.fd-crumbs').getAttribute('title')
+await p.locator('.fd-tbtn[title="上级目录"]').click()
+await p.waitForTimeout(1000)
+rec('上级按钮可返回', (await p.locator('.fd-crumbs').getAttribute('title')) !== beforeUp)
+
+// 9) 路径框 Esc 只撤销编辑，不关弹窗
+await p.locator('.fd-path').fill('Z:\\nope-e2e')
+await p.locator('.fd-path').press('Escape')
+await p.waitForTimeout(500)
+rec('路径框 Esc 只撤销编辑', (await p.locator('.fd').count()) === 1)
+rec('路径被还原为当前层',
+  (await p.locator('.fd-path').inputValue()) === (await p.locator('.fd-crumbs').getAttribute('title')))
+
+// 10) 名称自动填充
 const autoName = await p.locator('.fd-ws-name').inputValue()
 rec('名称自动取目录名', autoName.length > 0, autoName)
 
-// 7) Esc 关闭
-await p.keyboard.press('Escape')
-await p.waitForTimeout(600)
-rec('Esc 可关闭选择器', (await p.locator('.fd').count()) === 0)
-
-// 8) 重新打开 → 新建文件夹
-await p.locator('.ws-add').click()
-await p.waitForTimeout(1500)
+// 11) 新建文件夹：Esc 只关子弹窗
 await p.locator('.fd-tbtn', { hasText: '新建文件夹' }).click()
 await p.waitForTimeout(400)
-rec('新建文件夹行出现', await p.locator('.fd-mkdir').isVisible())
+rec('新建文件夹弹窗出现', await p.locator('.fd-sub').isVisible())
+await p.locator('.fd-sub').press('Escape')
+await p.waitForTimeout(400)
+rec('子弹窗 Esc 不波及主弹窗',
+  (await p.locator('.fd-sub').count()) === 0 && (await p.locator('.fd').count()) === 1)
+
+// 12) 真正建一个目录
+await p.locator('.fd-tbtn', { hasText: '新建文件夹' }).click()
+await p.waitForTimeout(300)
 const dirName = 'e2e-new-' + Date.now().toString(36)
 await p.locator('.fd-mkdir-input').fill(dirName)
 await p.screenshot({ path: join(OUT, '03-mkdir.png') })
-await p.locator('.fd-mkdir .btn', { hasText: '创建' }).click()
+await p.locator('.fd-sub-actions .btn', { hasText: '创建' }).click()
 await p.waitForTimeout(2000)
-const created = await p.locator('.fd-item', { hasText: dirName }).count()
-rec('新建文件夹成功', created >= 1, `found=${created}`)
+rec('新建后自动选中新目录',
+  (await p.locator('.fd-sel-path').innerText()).includes(dirName),
+  await p.locator('.fd-sel-path').innerText())
 await p.screenshot({ path: join(OUT, '04-mkdir-done.png') })
 
-// 9) 选中新建目录并确定 → 生成工作区
-//
-// 注意选择器：v2.8 起工作区改成「侧栏顶部平铺列表」（.ws-inline + .ws-row），
-// 旧的 .ws-picker 下拉已不在展开态可达（.ws-mask 下拉只有收起态工具轨才能打开）。
-// 原脚本一直用 .ws-picker，于是这三条断言**恒为 0 命中**——不是失败，是永远在等一个
-// 不存在的元素，直到 innerText 30s 超时把整个套件打成「异常退出」。
-// 这里改到真实 DOM 上，并且数量断言改成数 .ws-row（真实工作区行数）。
-await p.locator('.fd-item', { hasText: dirName }).first().click()
-await p.waitForTimeout(300)
+// 13) 确定 → 工作区创建并切换
 await p.locator('.fd-actions .btn', { hasText: '确定' }).click()
 await p.waitForTimeout(2500)
 rec('确定后弹窗关闭', (await p.locator('.fd').count()) === 0)
@@ -103,35 +140,25 @@ const rowCount = await p.locator('.ws-inline .ws-row').count()
 rec('工作区数量增加', rowCount === 2, `rows=${rowCount}`)
 await p.screenshot({ path: join(OUT, '05-workspace-added.png') })
 
-// 10) 收起态工具轨的「切换工作区」仍能打开下拉 → 「浏览…」再开选择器
-//
-// 这条路是 .ws-mask 下拉**唯一还活着**的入口：展开态的 ＋ 直接开选择器，
-// 只有 rail 上的 🗂 会走 wsOpen=true。所以这里顺带把它钉住。
-await p.locator('.ws-collapse').click()
-await p.waitForTimeout(700)
-await p.locator('.rail-btn[title="切换工作区"]').click()
-await p.waitForTimeout(800)
-rec('工具轨可打开工作区下拉', (await p.locator('.ws-menu').count()) === 1)
-await p.locator('.ws-menu-add').click()
-await p.waitForTimeout(1500)
-rec('下拉「浏览…」可打开选择器', await p.locator('.fd').isVisible())
-await p.locator('.fd-x').click()
-await p.waitForTimeout(500)
-rec('× 可关闭', (await p.locator('.fd').count()) === 0)
-await p.keyboard.press('Escape').catch(() => {})
-await p.locator('.ws-mask').click({ position: { x: 4, y: 4 } }).catch(() => {})
-await p.waitForTimeout(400)
+// 14) 关闭后焦点回到 ＋ 按钮（键盘用户不该掉到 body）
+await p.locator('.ws-add').click()
+await p.waitForTimeout(1200)
+await p.keyboard.press('Escape')
+await p.waitForTimeout(600)
+const focusBack = await p.evaluate(() =>
+  document.activeElement?.classList?.contains('ws-add') === true)
+rec('关闭后焦点还给 ＋ 按钮', focusBack)
 
-// 11) 清理：移除刚建的工作区（悬停出现 ×）
-//
-// 侧栏此刻已经是展开态：点工具轨的「切换工作区」会**自动展开侧栏**
-// （expandAndOpenWs 里 collapsed=false 再开 dropdown）。
-// 所以这里不能再去点 .rail-btn —— 它已经不存在了，第一版就是这么超时的。
-if (!(await p.locator('.sidebar').count())) {
-  await p.locator('.rail-btn').first().click()
-  await p.waitForTimeout(800)
-}
-rec('侧栏此时已展开（无需再点工具轨）', (await p.locator('.sidebar').count()) === 1)
+// 15) 重复选择同一目录 → 直接切过去，不新增一行
+await p.locator('.ws-add').click()
+await p.waitForTimeout(1200)
+await p.locator('.fd-actions .btn', { hasText: '确定' }).click()
+await p.waitForTimeout(1600)
+rec('重复选择同一目录不新增工作区',
+  (await p.locator('.ws-inline .ws-row').count()) === 2,
+  `rows=${await p.locator('.ws-inline .ws-row').count()}`)
+
+// 16) 清理：移除刚建的工作区
 const rowsNow = await p.locator('.ws-inline .ws-row').count()
 if (rowsNow >= 2) {
   const last = p.locator('.ws-inline .ws-row').nth(rowsNow - 1)
@@ -141,8 +168,9 @@ if (rowsNow >= 2) {
   await p.waitForTimeout(600)
   await p.locator('.dialog .btn.danger', { hasText: '移除' }).click()
   await p.waitForTimeout(1200)
-  const left = await p.locator('.ws-inline .ws-row').count()
-  rec('可移除新工作区', left === 1, `rows=${left}`)
+  rec('可移除新工作区',
+    (await p.locator('.ws-inline .ws-row').count()) === 1,
+    `rows=${await p.locator('.ws-inline .ws-row').count()}`)
 }
 
 await b.close()

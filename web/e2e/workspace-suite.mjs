@@ -59,6 +59,10 @@ try {
   await p.screenshot({ path: join(OUT, 'ws-01-initial.png') })
 
   // 2) 添加工作区：点＋ → 可视化选择器 → 路径直达
+  //
+  // 注意：v4.1.6 起「新增工作区」只剩这一条入口。旧的「下拉里手输路径 /
+  // 常用位置快捷点选」已并入选择器内部（它本来就有路径框和快捷位置），
+  // 外面再留一套会让同一件事有两种做法。
   await p.locator('.ws-inline .ws-add').click()
   await p.waitForTimeout(900)
   rec('点＋弹出目录选择器', await p.locator('.fd').isVisible())
@@ -97,7 +101,10 @@ try {
   rec('刷新后保持当前工作区', onReload === onName2, `${onReload}`)
   await p.screenshot({ path: join(OUT, 'ws-03-reload.png') })
 
-  // 5) 重复添加同一目录应被拒绝
+  // 5) 重复添加同一目录：选择器确定后不新增工作区
+  //
+  // 语义变了：旧版是「拒绝 + 提示已在列表中」，现在是「直接切过去」。
+  // 用户点＋选了已在列表里的目录，意图就是「我要用它」——报错等于让他多点一次。
   await p.locator('.ws-inline .ws-add').click()
   await p.waitForTimeout(800)
   await p.locator('.fd-path').fill(target)
@@ -105,8 +112,9 @@ try {
   await p.waitForTimeout(1000)
   await p.locator('.fd-actions .btn', { hasText: '确定' }).click()
   await p.waitForTimeout(1500)
-  rec('重复添加被拒绝', (await wsList(p)).length === 2, `len=${(await wsList(p)).length}`)
-  if (await p.locator('.fd').count()) { await p.locator('.fd-x').click().catch(() => {}); await p.waitForTimeout(400) }
+  rec('重复添加不新增工作区', (await wsList(p)).length === 2, `len=${(await wsList(p)).length}`)
+  const onDup = await p.locator('.ws-inline .ws-row.on .ws-row-name').innerText().catch(() => '')
+  rec('重复添加后直接切到已有工作区', onDup === '文档工作区', `now=${onDup}`)
 
   // 6) 非法目录应给出错误
   await p.locator('.ws-inline .ws-add').click()
@@ -114,7 +122,7 @@ try {
   await p.locator('.fd-path').fill('Z:\\no-such-workspace-xyz')
   await p.locator('.fd-path').press('Enter')
   await p.waitForTimeout(1600)
-  const fdErr = await p.locator('.fd-err, .fd-hint').first().innerText().catch(() => '')
+  const fdErr = await p.locator('.fd-err').first().innerText().catch(() => '')
   rec('非法目录被拒绝并提示', /失败|不存在|错误|无法/.test(fdErr), fdErr.replace(/\n/g, ' ').slice(0, 40))
   await p.locator('.fd-x').click().catch(() => {})
   await p.waitForTimeout(400)

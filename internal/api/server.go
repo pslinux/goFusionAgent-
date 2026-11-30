@@ -171,6 +171,8 @@ func (s *Server) Routes(mux *http.ServeMux, webDist string) {
 	mux.HandleFunc("/api/tree", s.handleTree)
 	mux.HandleFunc("/api/fs/roots", s.handleRoots)
 	mux.HandleFunc("/api/fs/mkdir", s.handleMkdir)
+	// 选择器单层列举：只回目录 + 祖先链，与 /api/tree 的「树」语义分开
+	mux.HandleFunc("/api/fs/browse", s.handleBrowse)
 	// 默认 Agent 权限策略（v3.1.0）：一处设置，内置 Agent 与外部 CLI 同时生效
 	mux.HandleFunc("/api/permissions", s.handlePermissions)
 	// 文件预览：/api/file/{preview,raw,open,list}

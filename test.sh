@@ -93,6 +93,8 @@ else
   node e2e/preview-fontsize.mjs || fail=1
   # 图标一致性（v4.1.5）：走遍所有视图，断言不残留彩色 emoji
   node e2e/icons-consistency.mjs || fail=1
+  # 目录选择器 Miller 布局（v4.1.6）：结构 + 导航 + 只列目录
+  node e2e/folder-picker-miller.mjs || fail=1
   # 终端里的路径可点（v4.1.3）：写一行真实路径进缓冲 → 点击 → 断言打开方式菜单
   node e2e/terminal-paths.mjs || fail=1
   node e2e/workspace-suite.mjs || fail=1

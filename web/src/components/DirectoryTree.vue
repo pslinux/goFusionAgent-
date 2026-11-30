@@ -12,7 +12,7 @@
   </aside>
 
   <!-- 展开态 -->
-  <aside v-else class="sidebar">
+  <aside v-else class="sidebar" @keydown="onSidebarKey">
     <!-- ===== 头部（v4.1.0 重构：原 5 层 → 2 行）=====
          原结构自上而下：①工作区列表 ②路径输入行 ③隐藏项+计数行 ④面包屑+复制 ⑤搜索框
          问题：树体要滚过 5 层控件才露出来，首屏里树只占约 35%；
@@ -22,7 +22,11 @@
     <div class="ws-inline">
       <div class="ws-inline-head">
         <span class="ws-inline-title">工作区</span>
-        <button class="ws-add" title="添加工作区（选择文件夹）" @click="addWorkspaceFlow">＋</button>
+        <!-- 添加工作区只有一个入口：打开目录选择器。
+             旧版这里还有「或直接输入路径 + 常用位置」，和选择器里的路径框重复，
+             同一个动作两种做法，用户要先判断该用哪个 —— 这就是混乱的来源。 -->
+        <button ref="wsAddBtn" class="ws-add" title="添加工作区（选择文件夹）"
+                aria-label="添加工作区：选择文件夹" @click="addWorkspaceFlow">＋</button>
         <button class="icon-btn ws-more" title="更多：隐藏项 / 最近访问 / 收起侧栏"
                 data-testid="sidebar-more" @click="moreOpen = !moreOpen"><Icon name="chevron-down" :size="14" /></button>
         <button class="icon-btn ws-collapse" title="收起侧边栏" @click="toggleCollapse"><Icon name="chevron-right" :size="14" style="transform:rotate(180deg)" /></button>
@@ -46,14 +50,24 @@
         </div>
       </div>
 
-      <div class="ws-rows">
-        <div v-for="w in workspaces" :key="w.path" class="ws-row"
+      <div class="ws-rows" role="list">
+        <!-- 结构说明（为什么不是「一个 button 里套一个 ×」）：
+             button 里再嵌可聚焦元素是非法 HTML，浏览器不会把焦点给内层，
+             删除动作就永远键盘不可达。所以拆成两个并列的真实按钮：
+             外层 div 只负责布局与高亮，切换/删除各自是独立控件。 -->
+        <div v-for="w in workspaces" :key="w.path" class="ws-row" role="listitem"
              :class="{ on: currentWorkspace && w.path === currentWorkspace.path }"
-             :title="w.path" @click="switchWorkspace(w)">
-          <span class="ws-ico"><Icon name="folder" :size="14" /></span>
-          <span class="ws-row-name">{{ w.name }}</span>
-          <span class="ws-row-path">{{ shortPath(w.path) }}</span>
-          <span class="ws-row-act" title="移除工作区（不删除文件）" @click.stop="removeWorkspace(w)">×</span>
+             :title="w.path">
+          <button type="button" class="ws-row-main"
+                  :aria-current="currentWorkspace && w.path === currentWorkspace.path ? 'true' : undefined"
+                  @click="switchWorkspace(w)">
+            <span class="ws-ico"><Icon name="folder" :size="14" /></span>
+            <span class="ws-row-name">{{ w.name }}</span>
+            <span class="ws-row-path">{{ shortPath(w.path) }}</span>
+          </button>
+          <button type="button" class="ws-row-act"
+                  title="移除工作区（不删除文件）" aria-label="移除工作区"
+                  @click.stop="removeWorkspace(w)">×</button>
         </div>
         <div v-if="!workspaces.length" class="ws-empty">
           还没有工作区
@@ -62,53 +76,32 @@
       </div>
     </div>
 
-    <!-- 工作区下拉（保留：新建/浏览/常用位置；左侧 ＋ 与「浏览…」都会用它） -->
+    <!-- 工作区下拉（仅收起态工具轨使用：展开态已有平铺列表，不必再叠一层） -->
     <div v-if="wsOpen" class="ws-mask" @click="closeWsMenu" @contextmenu.prevent="closeWsMenu">
-      <!-- 阻止冒泡：否则点菜单内部任何位置都会触发遮罩的 closeWsMenu，新建面板刚打开就被关掉 -->
-      <div class="ws-menu" @click.stop @contextmenu.stop>
+      <div class="ws-menu" @click.stop @contextmenu.stop
+           @keydown.esc.stop.prevent="closeWsMenu">
         <div class="ws-menu-head">
-          <span>工作区</span>
+          <span>切换工作区</span>
           <button class="ws-menu-add" @click="openFolderPicker"><Icon name="folder-open" :size="14" /> 浏览…</button>
         </div>
         <div class="ws-list">
           <div v-for="w in workspaces" :key="w.path" class="ws-item"
                :class="{ on: currentWorkspace && w.path === currentWorkspace.path }"
-               :title="w.path"
-               @click="switchWorkspace(w)">
-            <span class="ws-ico"><Icon name="folder" :size="14" /></span>
-            <span class="ws-item-name">{{ w.name }}</span>
-            <span class="ws-item-path">{{ shortPath(w.path) }}</span>
-            <span class="ws-item-act" title="移除工作区（不删除文件）" @click.stop="removeWorkspace(w)">×</span>
+               :title="w.path">
+            <button type="button" class="ws-item-main"
+                    :aria-current="currentWorkspace && w.path === currentWorkspace.path ? 'true' : undefined"
+                    @click="switchWorkspace(w)">
+              <span class="ws-ico"><Icon name="folder" :size="14" /></span>
+              <span class="ws-item-name">{{ w.name }}</span>
+              <span class="ws-item-path">{{ shortPath(w.path) }}</span>
+            </button>
+            <button type="button" class="ws-item-act"
+                    title="移除工作区（不删除文件）" aria-label="移除工作区"
+                    @click.stop="removeWorkspace(w)">×</button>
           </div>
           <div v-if="!workspaces.length" class="ws-empty">
             还没有工作区<br />
             <span class="dim">点下方按钮选择目录，作为你的第一个工作区</span>
-          </div>
-        </div>
-        <div v-if="addWsMode" class="ws-add-panel">
-          <div class="ws-add-title">新建工作区</div>
-          <button class="ws-browse" @click="openFolderPicker">
-            <span class="ws-browse-ico"><Icon name="folder-open" :size="16" /></span>
-            <span class="ws-browse-txt">浏览并选择文件夹…</span>
-            <span class="ws-browse-hint">可视化选择</span>
-          </button>
-          <div class="ws-add-or">或直接输入路径</div>
-          <div class="ws-add-row">
-            <input v-model="addWsPath" class="ws-add-input" placeholder="目录绝对路径，如 D:\coding\myproj"
-                   @keyup.enter="confirmAddWs" />
-          </div>
-          <div class="ws-add-row">
-            <input v-model="addWsName" class="ws-add-input" placeholder="名称（可选，默认取目录名）"
-                   @keyup.enter="confirmAddWs" />
-          </div>
-          <div class="ws-add-hint">
-            常用位置：
-            <span class="ws-quick" v-for="r in roots" :key="r.path" :title="r.path"
-                  @click="pickRootForWs(r)">{{ r.name }}</span>
-          </div>
-          <div class="ws-add-actions">
-            <button class="btn sm" :disabled="!addWsPath.trim()" @click="confirmAddWs">添加</button>
-            <button class="btn ghost sm" @click="cancelAddWs">取消</button>
           </div>
         </div>
       </div>
@@ -423,9 +416,9 @@
     </div>
   </aside>
 
-  <!-- 目录选择弹窗（工作区添加用） -->
+  <!-- 目录选择弹窗（工作区添加的唯一入口） -->
   <FolderPicker v-if="pickerOpen" title="选择工作区文件夹"
-                :start="addWsPath || state.currentDir"
+                :start="pickerStart"
                 @pick="onFolderPicked" @close="pickerOpen = false" />
 </template>
 
@@ -463,25 +456,54 @@ const META_KEY = 'fusionagent.sidebar.meta'
 // ---------- 工作区 ----------
 // 工作区 = 用户显式添加的项目根目录。切换工作区会把当前目录重置为其根，
 // 后续的目录树、绑定、终端都以它为起点（参照 Codex / dsh 的 Workspace 概念）。
+//
+// v4.1.6 收敛：新增工作区**只有一条路** —— 打开目录选择器。
+// 旧版同时存在「＋ 直接开选择器」「下拉里手输路径」「常用位置快捷点选」三条并存路径，
+// 同一个结果有三种做法，用户每加一次都要先判断该用哪个。现在选择器内部已经能
+// 输路径、跨盘切换、新建文件夹，外面再留一套只是增加歧义。
 const workspaces = ref([])          // [{ path, name, icon }]
 const currentWorkspace = ref(null)  // 当前工作区对象
 const wsOpen = ref(false)
-const addWsMode = ref(false)
-const addWsPath = ref('')
-const addWsName = ref('')
 const pickerOpen = ref(false)
+const pickerStart = ref('')
+const wsAddBtn = ref(null)
 
-// 打开可视化目录选择器（工作区添加的主入口）
+// 打开可视化目录选择器（工作区添加的唯一入口）
 function openFolderPicker() {
+  // 起点优先级：当前目录 > 当前工作区根 > 空（后端用主目录）
+  pickerStart.value = state.currentDir || currentWorkspace.value?.path || ''
   pickerOpen.value = true
 }
 
-// 选择器回调：填回路径与名称，并直接创建该工作区
+// 选择器回调：直接按选中的目录建工作区。
+//
+// 不再二次校验：选择器里的每一层都是后端 realpath 过的真实目录，
+// 而旧版这里又调了一次 /api/tree 探活 —— 选中的目录恰好在两次请求之间被删掉的
+// 概率极低，却让「已选路径」到「建好工作区」之间多了一次黑屏等待。
 async function onFolderPicked({ path, name }) {
   pickerOpen.value = false
-  addWsPath.value = path
-  addWsName.value = name || ''
-  await confirmAddWs()
+  const p = (path || '').trim()
+  if (!p) return
+
+  const existed = workspaces.value.find(w => normalizePath(w.path) === normalizePath(p))
+  if (existed) {
+    // 重复选择同一目录不该报错，而应直接切过去 ——
+    // 用户点「＋」选了已在列表里的目录，意图就是「我要用它」。
+    await switchWorkspace(existed)
+    toast(`已切换到工作区：${existed.name}`, 'info')
+    return
+  }
+
+  const ws = {
+    path: p,
+    name: (name || '').trim() || basename(p) || p,
+    // 存的不是 emoji 而是「图标名」：渲染处统一走 <Icon name="folder">
+    icon: 'folder'
+  }
+  workspaces.value = [...workspaces.value, ws]
+  saveWorkspaces()
+  await switchWorkspace(ws)
+  toast(`已添加工作区：${ws.name}`)
 }
 
 function loadWorkspaces() {
@@ -513,81 +535,27 @@ function saveWorkspaces() {
 
 function toggleWsMenu() {
   wsOpen.value = !wsOpen.value
-  if (wsOpen.value) {
-    // 没有工作区时，打开下拉直接进入「新建」态，避免看到空列表无从下手
-    if (!workspaces.value.length) addWsMode.value = true
-  } else {
-    cancelAddWs()
-  }
 }
 
 function closeWsMenu() {
   wsOpen.value = false
-  cancelAddWs()
 }
 
-// Esc 关闭工作区下拉（全局监听，避免焦点不在输入框时失效）
-function onGlobalKey(e) {
-  if (e.key === 'Escape' && wsOpen.value) {
-    e.stopPropagation()
-    closeWsMenu()
-  }
-}
-
-function openAddWs() {
-  addWsMode.value = true
-  wsOpen.value = true
-  if (!addWsPath.value) {
-    // 预填当前工作区或当前目录，减少输入成本
-    addWsPath.value = currentWorkspace.value?.path || state.currentDir || ''
-  }
+// Esc 只处理自己作用域内的东西（工作区下拉）。
+// 旧实现挂在 window 捕获阶段，焦点在弹窗/输入框里也会先被它吃掉：
+// 一个 Esc 同时关掉下拉与对话框，这就是「焦点混乱」的典型症状。
+// 现在监听挂在侧栏根节点上（见 .sidebar @keydown），作用域天然受限。
+function onSidebarKey(e) {
+  if (e.key !== 'Escape') return
+  if (moreOpen.value) { moreOpen.value = false; return }
+  if (sortOpen.value) { sortOpen.value = false; return }
+  if (wsOpen.value) closeWsMenu()
 }
 
 // 「＋」按钮：直接打开可视化目录选择器（系统对话框式体验）
 function addWorkspaceFlow() {
   wsOpen.value = false
-  addWsMode.value = false
-  pickerOpen.value = true
-}
-
-function cancelAddWs() {
-  addWsMode.value = false
-  addWsPath.value = ''
-  addWsName.value = ''
-}
-
-function pickRootForWs(root) {
-  addWsPath.value = root.path
-  if (!addWsName.value) addWsName.value = root.name
-}
-
-async function confirmAddWs() {
-  const p = addWsPath.value.trim()
-  if (!p) { toast('请填写目录路径', 'info'); return }
-  // 校验目录是否存在：用 tree 接口探一下，避免加入不存在的路径
-  try {
-    await api.tree(p, false)
-  } catch (e) {
-    toast('该目录不可用：' + e.message, 'error', 4200)
-    return
-  }
-  if (workspaces.value.some(w => normalizePath(w.path) === normalizePath(p))) {
-    toast('该目录已在工作区列表中', 'info')
-    cancelAddWs()
-    return
-  }
-  const ws = {
-    path: p,
-    name: addWsName.value.trim() || basename(p) || p,
-    // 存的不是 emoji 而是「图标名」：渲染处统一走 <Icon name="folder">
-    icon: 'folder'
-  }
-  workspaces.value = [...workspaces.value, ws]
-  saveWorkspaces()
-  cancelAddWs()
-  wsOpen.value = false
-  await switchWorkspace(ws)
-  toast(`已添加工作区：${ws.name}`)
+  openFolderPicker()
 }
 
 async function switchWorkspace(w) {
@@ -1673,7 +1641,9 @@ function onArtifactsChanged() {
 }
 
 onMounted(async () => {
-  window.addEventListener('keydown', onGlobalKey, true)
+  // 注意：这里**不再**监听 window 的 Esc。
+  // Esc 归各作用域自己管（侧栏 .sidebar / 选择器 .fd），捕获阶段抢 Esc 会让
+  // 一次按键同时关掉两个层级的界面 —— 用户看到的正是「按一下全没了」。
   // 「Agent 生成」要跟着 Agent 的写入走：它不是目录快照，所以不能只在进目录时读一次。
   //
   // 三条刷新路径（都只在页面可见时）：
@@ -1729,7 +1699,6 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onGlobalKey, true)
   window.removeEventListener('focus', onWinFocus)
   window.removeEventListener('fusionagent:artifacts-changed', onArtifactsChanged)
   if (artifactTimer) { window.clearInterval(artifactTimer); artifactTimer = 0 }
@@ -1824,6 +1793,9 @@ watch(showGroup, (v) => {
 .ws-row {
   display: flex; align-items: center; gap: 6px; padding: 4px 6px;
   border-radius: 6px; cursor: pointer; border: 1px solid transparent;
+  /* 行是 <button>（键盘可达），要抹掉浏览器默认的按钮外观 */
+  background: transparent; color: var(--text); font: inherit; text-align: left;
+  width: 100%;
 }
 .ws-row:hover { background: rgba(255,255,255,.04); }
 .ws-row.on { background: rgba(79,140,255,.13); border-color: rgba(79,140,255,.35); }
@@ -1835,11 +1807,16 @@ watch(showGroup, (v) => {
   flex: 1; min-width: 0; font-size: 10px; color: var(--text-mute);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* × 的可见性：悬停显示，但**键盘聚焦时也必须显示**。
+   只靠 :hover 的话，键盘用户 Tab 到这行按 Enter 会移除工作区，
+   却完全看不到自己焦点落在了一个删除动作上。 */
 .ws-row-act {
   opacity: 0; font-size: 12px; color: var(--text-mute); padding: 0 3px; border-radius: 4px;
 }
-.ws-row:hover .ws-row-act { opacity: 1; }
-.ws-row-act:hover { color: var(--red); background: rgba(248,81,73,.12); }
+.ws-row:hover .ws-row-act,
+.ws-row:focus-within .ws-row-act { opacity: 1; }
+.ws-row-act:hover,
+.ws-row-act:focus-visible { color: var(--red); background: rgba(248,81,73,.12); }
 .ws-empty { font-size: 11px; color: var(--text-dim); line-height: 1.7; padding: 5px 2px; display: flex; flex-direction: column; gap: 2px; }
 .ws-empty .dim { font-size: 10px; color: var(--text-mute); }
 
@@ -1883,6 +1860,9 @@ watch(showGroup, (v) => {
 .ws-item {
   display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 6px;
   cursor: pointer; font-size: 12.5px;
+  /* 行是 <button>：抹掉默认外观，否则会出现系统按钮的底色与边框 */
+  background: transparent; border: none; color: var(--text);
+  font: inherit; text-align: left; width: 100%;
 }
 .ws-item:hover { background: rgba(255,255,255,.05); }
 .ws-item.on { background: rgba(79,140,255,.14); color: var(--accent); }
@@ -1892,8 +1872,11 @@ watch(showGroup, (v) => {
   width: 16px; height: 16px; border-radius: 3px; display: flex; align-items: center; justify-content: center;
   color: var(--text-dim); font-size: 12px; opacity: 0; flex-shrink: 0;
 }
-.ws-item:hover .ws-item-act { opacity: 1; }
-.ws-item-act:hover { color: var(--red); background: rgba(248,81,73,.16); }
+/* 与平铺列表同理：键盘聚焦到删除动作时必须可见 */
+.ws-item:hover .ws-item-act,
+.ws-item:focus-within .ws-item-act { opacity: 1; }
+.ws-item-act:hover,
+.ws-item-act:focus-visible { color: var(--red); background: rgba(248,81,73,.16); }
 .ws-empty { padding: 14px 8px; text-align: center; font-size: 11.5px; color: var(--text-dim); line-height: 1.8; }
 
 /* 新建工作区：可视化浏览入口 */
